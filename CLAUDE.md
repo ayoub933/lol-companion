@@ -26,11 +26,8 @@ Une autre session Claude (dans le cloud) travaille aussi sur ce dépôt : toujou
 
 ## « publie »
 
-1. Version suivante (X.Y.Z) dans `src-tauri/Cargo.toml` (ligne `version`) et `src-tauri/tauri.conf.json`
-   (`"version"` et le titre de la fenêtre « LoL Companion X.Y.Z ») ; `cargo build` met à jour `Cargo.lock`.
-2. Commit « Version X.Y.Z », push.
-3. `git tag vX.Y.Z` puis `git push origin vX.Y.Z` : GitHub construit l'installateur (6 à 9 min) et les
-   mises à jour partent chez tout le monde. Seulement quand on dit « publie ».
+Seulement quand on dit « publie » (ou `/publie`) : suivre le skill `publie` (`.claude/skills/publie/SKILL.md`).
+Pour toute fonction qui lit OP.GG : le skill `opgg` résume ses outils, ses champs et ses pièges.
 
 ## Contraintes
 
