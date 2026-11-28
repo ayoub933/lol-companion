@@ -125,10 +125,15 @@ pub struct Search {
     pages: Mutex<HashMap<(i64, String), ChampionPage>>,
     /// Classement d'OP.GG de chaque poste (pages des postes), et quand il a été lu.
     meta: Mutex<Option<(Instant, LaneMeta)>>,
+    /// Contres et duos des T1 (pages des postes), par (champion, poste), et quand ils ont été lus.
+    role_helps: Mutex<RoleHelps>,
 }
 
 /// Classement d'OP.GG par poste ("top"…), du premier au dernier.
 type LaneMeta = HashMap<String, Vec<opgg::MetaChamp>>;
+type RoleHelps = HashMap<(i64, String), (Instant, RoleHelp)>;
+/// Classement, contres et duos des pages des postes : relus au plus toutes les 3 heures.
+const ROLE_KEEP: Duration = Duration::from_secs(3 * 60 * 60);
 
 /// Page d'un poste : son classement d'après OP.GG, du premier au dernier (champions « RIP » à ce poste exclus).
 #[derive(Clone, Serialize)]
@@ -140,6 +145,16 @@ pub struct RoleMeta {
     pub champions: Vec<opgg::MetaChamp>,
 }
 
+/// Page d'un poste, pour un de ses T1 : qui le bat le mieux, et pour un ADC ou un support ses meilleurs partenaires.
+#[derive(Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RoleHelp {
+    /// Les 3 champions qui gagnent le plus contre lui à ce poste (leur % de victoires contre lui).
+    pub counters: Vec<opgg::Pick>,
+    /// ADC : ses 3 meilleurs supports ; support : ses 3 meilleurs ADC (% de victoires du duo). Vide ailleurs.
+    pub duos: Vec<opgg::Pick>,
+}
+
 impl Search {
     pub fn new() -> Self {
         Self {
@@ -149,14 +164,14 @@ impl Search {
             champions: Mutex::default(),
             pages: Mutex::default(),
             meta: Mutex::default(),
+            role_helps: Mutex::default(),
         }
     }
 
     /// Classement d'OP.GG d'un poste ("top", "jungle", "mid", "adc", "support"), relu au plus toutes les 3 heures
     /// (une seule petite réponse pour les 5 postes), avec le numéro et le nom de chaque champion dans le client.
     pub async fn role_meta(&self, assets: &lol::Assets, position: &str) -> Result<RoleMeta, String> {
-        const KEEP: Duration = Duration::from_secs(3 * 60 * 60);
-        let fresh = self.meta.lock().unwrap().as_ref().filter(|(at, _)| at.elapsed() < KEEP).map(|(at, meta)| (*at, meta.get(position).cloned()));
+        let fresh = self.meta.lock().unwrap().as_ref().filter(|(at, _)| at.elapsed() < ROLE_KEEP).map(|(at, meta)| (*at, meta.get(position).cloned()));
         let (at, list) = match fresh {
             Some(found) => found,
             None => {
@@ -176,6 +191,58 @@ impl Search {
         };
         let champions = list.ok_or("Poste inconnu")?.into_iter().filter(|c| c.champion_id > 0).collect();
         Ok(RoleMeta { position: position.to_string(), age_minutes: at.elapsed().as_secs() / 60, champions })
+    }
+
+    /// Contres et duos d'un champion à un poste, pour la page du poste. Contres : les 3 qui le battent le mieux,
+    /// comme « Les plus durs » sur sa page (la liste complète de ses duels vient avec un guide de couloir, contre
+    /// `against`, un autre champion du poste), sinon les 3 de l'analyse. Pour un ADC ou un support : ses 3 meilleurs
+    /// partenaires au poste d'à côté (analyse). Gardés 3 heures, comme le classement.
+    pub async fn role_help(&self, assets: &lol::Assets, position: &str, id: i64, against: i64) -> Result<RoleHelp, String> {
+        let key = (id, position.to_string());
+        if let Some((_, help)) = self.role_helps.lock().unwrap().get(&key).filter(|(at, _)| at.elapsed() < ROLE_KEEP) {
+            return Ok(help.clone());
+        }
+        let champions = self.champions(assets).await?;
+        let champ_of = |id: i64| {
+            let entry = champions.iter().find(|c| c.id == id)?;
+            Some(opgg::Champ { id, name: entry.name.clone(), alias: entry.alias.clone(), ..Default::default() })
+        };
+        let champ = champ_of(id).ok_or("Champion inconnu")?;
+        let partner = match position {
+            "adc" => Some("support"),
+            "support" => Some("adc"),
+            _ => None,
+        };
+        let mut opgg = self.opgg.lock().await;
+        let mut counters = match champ_of(against) {
+            Some(rival) => opgg.counters(&champ, &rival, position).await.unwrap_or_else(|e| {
+                eprintln!("[poste] duels de {} : {e}", champ.name);
+                Vec::new()
+            }),
+            None => Vec::new(),
+        };
+        let analysis = if counters.len() < 3 || partner.is_some() {
+            match opgg.help(&champ, position, "ranked").await {
+                Ok(found) => Some(found),
+                Err(e) if counters.len() >= 3 => {
+                    eprintln!("[poste] partenaires de {} : {e}", champ.name);
+                    None
+                }
+                Err(e) => return Err(e),
+            }
+        } else {
+            None
+        };
+        drop(opgg);
+        if counters.len() < 3 {
+            counters = analysis.as_ref().map(|a| a.counters.clone()).unwrap_or_default();
+        }
+        // Sans lui-même (le duel miroir).
+        counters.retain(|p| p.champion_id != id);
+        let duos = partner.and_then(|p| analysis.as_ref()?.synergies.get(p).cloned()).unwrap_or_default();
+        let help = RoleHelp { counters: counters.into_iter().take(3).collect(), duos: duos.into_iter().take(3).collect() };
+        self.role_helps.lock().unwrap().insert(key, (Instant::now(), help.clone()));
+        Ok(help)
     }
 
     /// Tous les champions, pour les suggestions de la barre : ceux du client, sinon ceux d'OP.GG.

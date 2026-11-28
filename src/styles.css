@@ -4866,6 +4866,103 @@ body[data-view="role"] main {
   font-size: 17px;
   font-weight: 600;
 }
+/* Mode « contres » : une ligne par T1, ses contres (et ses partenaires en bas) à la suite. */
+.rp-help {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rp-help-row {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 6px 10px 6px 6px;
+  background: var(--panel);
+}
+.rp-help-row.mine {
+  box-shadow: inset 4px 0 var(--accent-light);
+}
+.rp-help-head,
+.rp-help-pick {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  border: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rp-help-head {
+  gap: 10px;
+  padding: 0;
+  background: none;
+}
+.rp-help-head .icon {
+  width: 46px;
+  height: 46px;
+}
+.rp-help-head:hover .icon,
+.rp-help-pick:hover .icon {
+  filter: brightness(1.2);
+}
+.rp-help-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rp-help-head .rp-name {
+  font-size: 18px;
+}
+.rp-help-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rp-help-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rp-help-group {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.rp-help-picks {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.rp-help-pick {
+  gap: 8px;
+  padding: 3px 8px 3px 3px;
+  background: var(--bg);
+}
+.rp-help-pick:hover {
+  background: var(--chip);
+}
+.rp-help-pick .icon {
+  width: 34px;
+  height: 34px;
+}
+.rp-help-pick .rp-name {
+  font-size: 15px;
+}
+.rp-help-pick .rp-num {
+  font-size: 14px;
+}
+.rp-help-wait {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
 /* Tiers des lignes et du tableau, à la taille de leur texte. */
 .role-page .opgg-tier {
   padding: 0 6px;

@@ -155,6 +155,19 @@ async fn role_meta(
     search.role_meta(&assets, &position).await
 }
 
+/// Page d'un poste : les 3 champions qui battent le mieux un de ses T1 (et ses meilleurs partenaires pour un ADC ou
+/// un support), d'après OP.GG. `against_id` : un autre champion du poste (pour la liste complète de ses duels).
+#[tauri::command]
+async fn role_help(
+    assets: tauri::State<'_, lol::Assets>,
+    search: tauri::State<'_, search::Search>,
+    position: String,
+    champion_id: i64,
+    against_id: i64,
+) -> Result<search::RoleHelp, String> {
+    search.role_help(&assets, &position, champion_id, against_id).await
+}
+
 /// Page d'un champion (comme sur DPM) à un poste ("top"…), sinon à son poste le plus joué, d'après OP.GG.
 #[tauri::command]
 async fn champion_page(
@@ -333,6 +346,7 @@ pub fn run() {
             champions,
             champion_page,
             role_meta,
+            role_help,
             friends
         ])
         // Images lues dans le client : lcu://localhost/<numéro du champion>, lcu://localhost/item-<numéro de l'objet>,
