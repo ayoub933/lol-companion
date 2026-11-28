@@ -2477,6 +2477,8 @@ function roleHelp(view, pool) {
   view.helpRows = [];
   const items = [];
   let tier = 0;
+  // Une ligne sur deux un peu plus claire : chaque champion se repère d'un coup d'œil.
+  let index = 0;
   for (const c of champs) {
     if (c.tier !== tier) {
       tier = c.tier;
@@ -2495,7 +2497,10 @@ function roleHelp(view, pool) {
     head.type = "button";
     head.title = roleChampTitle(c);
     head.addEventListener("click", () => openChampion(c.championId, meta.position));
-    const row = el("div", `rp-help-row${pool.has(c.championId) ? " mine" : ""}`, [head, helpBody(view, c)]);
+    const row = el("div", `rp-help-row${index++ % 2 ? " alt" : ""}${pool.has(c.championId) ? " mine" : ""}`, [
+      head,
+      helpBody(view, c),
+    ]);
     view.helpRows.push({ champ: c, row });
     items.push(row);
   }
@@ -2506,13 +2511,15 @@ function roleHelp(view, pool) {
 // support, ses partenaires dans un cadre bleuté ; 6 champions chacun, leur % de victoires dessous.
 function helpBody(view, c) {
   const help = view.help[c.championId];
-  if (!help) return el("div", "rp-help-body", [el("p", "rp-help-wait", "Lecture d'OP.GG…")]);
+  const partner = ROLE_PARTNERS[view.meta.position];
+  // Sans partenaires (top, jungle, mid), le cadre des contres prend toute la ligne, en plus grand.
+  const className = `rp-help-body${partner ? "" : " single"}`;
+  if (!help) return el("div", className, [el("p", "rp-help-wait", "Lecture d'OP.GG…")]);
   if (help.error) {
     const message = el("p", "rp-help-wait", "OP.GG ne donne pas ses duels en ce moment.");
     message.title = help.error;
-    return el("div", "rp-help-body", [message]);
+    return el("div", className, [message]);
   }
-  const partner = ROLE_PARTNERS[view.meta.position];
   const box = (kind, title, picks, position, tip) =>
     el("div", `rp-help-box ${kind}`, [
       el("span", "rp-help-label", title),
@@ -2522,7 +2529,7 @@ function helpBody(view, c) {
         picks.length ? picks.map((p) => helpPick(p, position, tip(p))) : [el("span", "rp-none", "Pas assez de parties")],
       ),
     ]);
-  return el("div", "rp-help-body", [
+  return el("div", className, [
     box("counters", "CONTRÉ PAR", help.counters, view.meta.position, (p) =>
       `${p.name} : ${decimal(p.winRate * 100)} % de victoires contre ${c.name} (${whole(p.games)} parties)`,
     ),

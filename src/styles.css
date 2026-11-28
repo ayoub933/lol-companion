@@ -4913,6 +4913,9 @@ body[data-view="role"] main {
   padding: 6px 8px 6px 6px;
   background: var(--panel);
 }
+.rp-help-row.alt {
+  background: var(--chip);
+}
 .rp-help-row.mine {
   box-shadow: inset 4px 0 var(--accent-light);
 }
@@ -4959,7 +4962,10 @@ body[data-view="role"] main {
   align-items: center;
   gap: 10px;
 }
+/* Les cadres se partagent toute la largeur ; leurs 6 champions s'y répartissent à égale distance. */
 .rp-help-box {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -4989,10 +4995,15 @@ body[data-view="role"] main {
   color: var(--accent-light);
 }
 .rp-help-picks {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px;
 }
+.rp-help-picks .rp-none {
+  grid-column: 1 / -1;
+}
 .rp-help-pick {
+  justify-self: center;
   width: 40px;
   display: flex;
   flex-direction: column;
@@ -5011,6 +5022,19 @@ body[data-view="role"] main {
 }
 .rp-help-pick .rp-wr {
   font-size: 12px;
+}
+.rp-help-body.single {
+  min-height: 92px;
+}
+.rp-help-body.single .rp-help-pick {
+  width: 52px;
+}
+.rp-help-body.single .rp-help-pick .icon {
+  width: 46px;
+  height: 46px;
+}
+.rp-help-body.single .rp-help-pick .rp-wr {
+  font-size: 14px;
 }
 .rp-help-wait {
   margin: 0;
