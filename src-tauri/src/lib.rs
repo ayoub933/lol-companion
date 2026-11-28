@@ -155,8 +155,8 @@ async fn role_meta(
     search.role_meta(&assets, &position).await
 }
 
-/// Page d'un poste : les 3 champions qui battent le mieux un de ses T1 (et ses meilleurs partenaires pour un ADC ou
-/// un support), d'après OP.GG. `against_id` : un autre champion du poste (pour la liste complète de ses duels).
+/// Page d'un poste : les 6 champions qui battent le mieux un de ses champions (et ses 6 meilleurs partenaires pour un
+/// ADC ou un support), d'après OP.GG. `against_id` : un autre champion du poste (pour la liste complète de ses duels).
 #[tauri::command]
 async fn role_help(
     assets: tauri::State<'_, lol::Assets>,

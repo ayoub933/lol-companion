@@ -4866,38 +4866,68 @@ body[data-view="role"] main {
   font-size: 17px;
   font-weight: 600;
 }
-/* Mode « contres » : une ligne par T1, ses contres (et ses partenaires en bas) à la suite. */
+/* Mode « contres » : une ligne par champion, par tier (un titre à sa couleur avant chaque tier) ; à droite, ses
+   contres dans un cadre rougeâtre (comme l'équipe d'en face au Ctrl+X) et, en ADC et en support, ses partenaires
+   dans un cadre bleuté. */
 .rp-help {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
+.rp-help-tier {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 3px 0 2px 10px;
+  border-left: 4px solid var(--tier);
+}
+.rp-help-tier:first-child {
+  margin-top: 0;
+}
+.rp-help-tier.t1 { --tier: #ffb83d; }
+.rp-help-tier.t2 { --tier: var(--victory); }
+.rp-help-tier.t3 { --tier: var(--accent-light); }
+.rp-help-tier.t4 { --tier: var(--muted); }
+.rp-help-tier.t5 { --tier: var(--defeat); }
+.rp-help-tier b {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--tier);
+}
+.rp-help-tier span {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
 .rp-help-row {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
+  grid-template-columns: 196px minmax(0, 1fr);
   align-items: center;
-  gap: 14px;
-  padding: 6px 10px 6px 6px;
+  gap: 12px;
+  padding: 6px 8px 6px 6px;
   background: var(--panel);
 }
 .rp-help-row.mine {
   box-shadow: inset 4px 0 var(--accent-light);
 }
-.rp-help-head,
-.rp-help-pick {
+.rp-help-head {
   min-width: 0;
   display: flex;
   align-items: center;
+  gap: 10px;
+  padding: 0;
   border: none;
+  background: none;
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-.rp-help-head {
-  gap: 10px;
-  padding: 0;
-  background: none;
 }
 .rp-help-head .icon {
   width: 46px;
@@ -4921,41 +4951,66 @@ body[data-view="role"] main {
   align-items: center;
   gap: 8px;
 }
+/* Même hauteur lue ou pas encore lue : la liste ne saute pas en se remplissant. */
 .rp-help-body {
   min-width: 0;
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rp-help-box {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+  padding: 6px 8px 7px;
+  border-top: 2px solid var(--box);
+  background: linear-gradient(var(--box-bg), var(--box-bg)), var(--panel-2);
 }
-.rp-help-group {
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
+.rp-help-box.counters {
+  --box: var(--enemy);
+  --box-bg: rgba(255, 122, 47, 0.08);
+}
+.rp-help-box.duos {
+  --box: var(--accent);
+  --box-bg: rgba(36, 86, 214, 0.12);
+}
+.rp-help-label {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.1em;
+}
+.rp-help-box.counters .rp-help-label {
+  color: var(--enemy-text);
+}
+.rp-help-box.duos .rp-help-label {
+  color: var(--accent-light);
 }
 .rp-help-picks {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  display: flex;
+  gap: 6px;
 }
 .rp-help-pick {
-  gap: 8px;
-  padding: 3px 8px 3px 3px;
-  background: var(--bg);
-}
-.rp-help-pick:hover {
-  background: var(--chip);
+  width: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
 }
 .rp-help-pick .icon {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
 }
-.rp-help-pick .rp-name {
-  font-size: 15px;
-}
-.rp-help-pick .rp-num {
-  font-size: 14px;
+.rp-help-pick .rp-wr {
+  font-size: 12px;
 }
 .rp-help-wait {
   margin: 0;

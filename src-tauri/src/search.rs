@@ -145,15 +145,19 @@ pub struct RoleMeta {
     pub champions: Vec<opgg::MetaChamp>,
 }
 
-/// Page d'un poste, pour un de ses T1 : qui le bat le mieux, et pour un ADC ou un support ses meilleurs partenaires.
+/// Page d'un poste, pour un de ses champions : qui le bat le mieux, et pour un ADC ou un support ses meilleurs
+/// partenaires.
 #[derive(Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RoleHelp {
-    /// Les 3 champions qui gagnent le plus contre lui à ce poste (leur % de victoires contre lui).
+    /// Les 6 champions qui gagnent le plus contre lui à ce poste (leur % de victoires contre lui).
     pub counters: Vec<opgg::Pick>,
-    /// ADC : ses 3 meilleurs supports ; support : ses 3 meilleurs ADC (% de victoires du duo). Vide ailleurs.
+    /// ADC : ses 6 meilleurs supports ; support : ses 6 meilleurs ADC (% de victoires du duo). Vide ailleurs.
     pub duos: Vec<opgg::Pick>,
 }
+
+/// Contres et partenaires montrés par champion sur la page d'un poste.
+const ROLE_HELP_SHOWN: usize = 6;
 
 impl Search {
     pub fn new() -> Self {
@@ -193,10 +197,10 @@ impl Search {
         Ok(RoleMeta { position: position.to_string(), age_minutes: at.elapsed().as_secs() / 60, champions })
     }
 
-    /// Contres et duos d'un champion à un poste, pour la page du poste. Contres : les 3 qui le battent le mieux,
+    /// Contres et duos d'un champion à un poste, pour la page du poste. Contres : les 6 qui le battent le mieux,
     /// comme « Les plus durs » sur sa page (la liste complète de ses duels vient avec un guide de couloir, contre
-    /// `against`, un autre champion du poste), sinon les 3 de l'analyse. Pour un ADC ou un support : ses 3 meilleurs
-    /// partenaires au poste d'à côté (analyse). Gardés 3 heures, comme le classement.
+    /// `against`, un autre champion du poste), sinon les 3 de l'analyse. Pour un ADC ou un support : ses 6 meilleurs
+    /// partenaires au poste d'à côté. Gardés 3 heures, comme le classement.
     pub async fn role_help(&self, assets: &lol::Assets, position: &str, id: i64, against: i64) -> Result<RoleHelp, String> {
         let key = (id, position.to_string());
         if let Some((_, help)) = self.role_helps.lock().unwrap().get(&key).filter(|(at, _)| at.elapsed() < ROLE_KEEP) {
@@ -221,26 +225,24 @@ impl Search {
             }),
             None => Vec::new(),
         };
-        let analysis = if counters.len() < 3 || partner.is_some() {
-            match opgg.help(&champ, position, "ranked").await {
-                Ok(found) => Some(found),
-                Err(e) if counters.len() >= 3 => {
-                    eprintln!("[poste] partenaires de {} : {e}", champ.name);
-                    None
-                }
-                Err(e) => return Err(e),
-            }
-        } else {
-            None
-        };
-        drop(opgg);
-        if counters.len() < 3 {
-            counters = analysis.as_ref().map(|a| a.counters.clone()).unwrap_or_default();
-        }
         // Sans lui-même (le duel miroir).
         counters.retain(|p| p.champion_id != id);
-        let duos = partner.and_then(|p| analysis.as_ref()?.synergies.get(p).cloned()).unwrap_or_default();
-        let help = RoleHelp { counters: counters.into_iter().take(3).collect(), duos: duos.into_iter().take(3).collect() };
+        if counters.len() < 3 {
+            counters = opgg.help(&champ, position, "ranked").await?.counters;
+            counters.retain(|p| p.champion_id != id);
+        }
+        let duos = match partner {
+            Some(partner) => opgg.synergies(&champ, position, partner).await.unwrap_or_else(|e| {
+                eprintln!("[poste] partenaires de {} : {e}", champ.name);
+                Vec::new()
+            }),
+            None => Vec::new(),
+        };
+        drop(opgg);
+        let help = RoleHelp {
+            counters: counters.into_iter().take(ROLE_HELP_SHOWN).collect(),
+            duos: duos.into_iter().take(ROLE_HELP_SHOWN).collect(),
+        };
         self.role_helps.lock().unwrap().insert(key, (Instant::now(), help.clone()));
         Ok(help)
     }

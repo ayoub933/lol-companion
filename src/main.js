@@ -2288,10 +2288,8 @@ const TIER_HELP =
   "Pour le classement au % de victoires seul : TABLEAU, puis VICTOIRES.";
 // Places gagnées ou perdues depuis le patch précédent à partir desquelles la tier list le signale (▲ ▼).
 const MOVE_SHOWN = 3;
-// Mode « contres » : les partenaires montrés en bas (le poste d'à côté), et le nombre de T1 détaillés au plus
-// (une demande à OP.GG chacun, à la première ouverture).
+// Mode « contres » : les partenaires montrés en ADC et en support (le poste d'à côté, en bas).
 const ROLE_PARTNERS = { adc: "support", support: "adc" };
-const HELP_SHOWN = 8;
 
 async function openRole(position) {
   const turn = ++searchTurn;
@@ -2309,9 +2307,8 @@ async function openRole(position) {
       from,
       mode: roleView?.mode ?? "tiers",
       sort: roleView?.sort ?? { key: "rank", down: false },
-      // Contres et duos des T1 (mode « contres »), par champion, lus au fur et à mesure.
+      // Contres et duos (mode « contres »), par champion, lus au fur et à mesure.
       help: {},
-      helpCount: 0,
     };
     $("search-input").value = "";
     searchMessage("");
@@ -2361,7 +2358,7 @@ function renderRole(view, state) {
   $("rp-aside").textContent = `OP.GG · tous rangs · ${ago(meta.readAt)}`;
   const mine = (state.history?.roles ?? []).find((r) => r.position === meta.position);
   // Redessinée seulement si quelque chose change (pas à chaque nouvelle du client).
-  const key = JSON.stringify([meta.position, meta.champions.length, view.mode, view.sort, mine ?? null, view.helpCount]);
+  const key = JSON.stringify([meta.position, meta.champions.length, view.mode, view.sort, mine ?? null]);
   if (key === shownRole) return;
   shownRole = key;
   const pool = new Set((mine?.champions ?? []).map((c) => c.championId));
@@ -2375,12 +2372,12 @@ function renderRole(view, state) {
   const helpButton = document.querySelector('.rp-mode[data-mode="help"]');
   helpButton.textContent = partner ? "CONTRES & DUOS" : "CONTRES";
   helpButton.title =
-    `Pour chaque T1 : les 3 champions qui le battent le mieux à ce poste` +
-    `${partner ? `, et ses 3 meilleurs ${partner === "support" ? "supports" : "ADC"}` : ""}. ` +
-    "Lus sur OP.GG à la première ouverture (une demande par champion), puis gardés 3 h.";
+    "Chaque champion du poste, par tier : les 6 qui le battent le mieux à ce poste" +
+    `${partner ? `, et ses 6 meilleurs ${partner === "support" ? "supports" : "ADC"}` : ""}. ` +
+    "Chaque ligne est lue sur OP.GG quand elle apparaît à l'écran, puis gardée 3 h.";
   const body = view.mode === "table" ? roleTable(view, pool) : view.mode === "help" ? roleHelp(view, pool) : roleTiers(meta, pool);
   $("rp-body").replaceChildren(body);
-  if (view.mode === "help") loadRoleHelp(view);
+  if (view.mode === "help") requestAnimationFrame(() => loadRoleHelp(view));
   renderRoleMe(mine, meta);
   renderRolePatch(meta);
   renderRoleWatch(meta);
@@ -2471,39 +2468,20 @@ function roleTable(view, pool) {
   return el("div", "rp-table", [head, el("div", "rp-rows", rows)]);
 }
 
-// Mode « contres » : chaque T1 (8 au plus) avec les 3 champions qui le battent le mieux à ce poste et, en bas, ses
-// 3 meilleurs partenaires. Un clic sur un champion ouvre sa page, à son poste.
-const roleHelpChamps = (meta) => meta.champions.filter((c) => c.tier === 1).slice(0, HELP_SHOWN);
-
+// Mode « contres » : tous les champions du poste, par tier puis place (comme le tableau), chacun avec les 6 qui le
+// battent le mieux à ce poste et, en ADC et en support, ses 6 meilleurs partenaires du bas. Un clic sur un champion
+// ouvre sa page, à son poste.
 function roleHelp(view, pool) {
   const { meta } = view;
-  const partner = ROLE_PARTNERS[meta.position];
-  const champs = roleHelpChamps(meta);
-  if (!champs.length) return el("p", "empty-msg", "Aucun T1 à ce poste en ce moment.");
-  const rows = champs.map((c) => {
-    const help = view.help[c.championId];
-    const group = (title, picks, position, tip) =>
-      el("div", "rp-help-group", [
-        el("span", "kicker", title),
-        el(
-          "div",
-          "rp-help-picks",
-          picks.length ? picks.map((p) => helpPick(p, position, tip(p))) : [el("span", "rp-none", "Pas assez de parties")],
-        ),
-      ]);
-    const body = !help
-      ? [el("p", "rp-help-wait", "Lecture d'OP.GG…")]
-      : help.error
-        ? [Object.assign(el("p", "rp-help-wait", "OP.GG ne donne pas ses duels en ce moment."), { title: help.error })]
-        : [
-            group("CONTRÉ PAR", help.counters, meta.position, (p) =>
-              `${p.name} : ${decimal(p.winRate * 100)} % de victoires contre ${c.name} (${whole(p.games)} parties)`,
-            ),
-            partner &&
-              group(partner === "support" ? "MEILLEURS SUPPORTS" : "MEILLEURS ADC", help.duos, partner, (p) =>
-                `${c.name} avec ${p.name} : ${decimal(p.winRate * 100)} % de victoires (${whole(p.games)} parties)`,
-              ),
-          ];
+  const champs = [...meta.champions].sort((a, b) => a.tier - b.tier || a.rank - b.rank);
+  view.helpRows = [];
+  const items = [];
+  let tier = 0;
+  for (const c of champs) {
+    if (c.tier !== tier) {
+      tier = c.tier;
+      items.push(el("div", `rp-help-tier t${tier}`, [el("b", "", `T${tier}`), el("span", "", TIER_NAMES[tier])]));
+    }
     const head = el("button", "rp-help-head", [
       champIcon(c.championId, c.name),
       el("span", "rp-help-text", [
@@ -2517,18 +2495,48 @@ function roleHelp(view, pool) {
     head.type = "button";
     head.title = roleChampTitle(c);
     head.addEventListener("click", () => openChampion(c.championId, meta.position));
-    return el("div", `rp-help-row${pool.has(c.championId) ? " mine" : ""}`, [head, el("div", "rp-help-body", body)]);
-  });
-  return el("div", "rp-help", rows);
+    const row = el("div", `rp-help-row${pool.has(c.championId) ? " mine" : ""}`, [head, helpBody(view, c)]);
+    view.helpRows.push({ champ: c, row });
+    items.push(row);
+  }
+  return el("div", "rp-help", items);
+}
+
+// À droite d'une ligne : ses contres dans un cadre rougeâtre (comme l'équipe d'en face au Ctrl+X) et, en ADC et en
+// support, ses partenaires dans un cadre bleuté ; 6 champions chacun, leur % de victoires dessous.
+function helpBody(view, c) {
+  const help = view.help[c.championId];
+  if (!help) return el("div", "rp-help-body", [el("p", "rp-help-wait", "Lecture d'OP.GG…")]);
+  if (help.error) {
+    const message = el("p", "rp-help-wait", "OP.GG ne donne pas ses duels en ce moment.");
+    message.title = help.error;
+    return el("div", "rp-help-body", [message]);
+  }
+  const partner = ROLE_PARTNERS[view.meta.position];
+  const box = (kind, title, picks, position, tip) =>
+    el("div", `rp-help-box ${kind}`, [
+      el("span", "rp-help-label", title),
+      el(
+        "div",
+        "rp-help-picks",
+        picks.length ? picks.map((p) => helpPick(p, position, tip(p))) : [el("span", "rp-none", "Pas assez de parties")],
+      ),
+    ]);
+  return el("div", "rp-help-body", [
+    box("counters", "CONTRÉ PAR", help.counters, view.meta.position, (p) =>
+      `${p.name} : ${decimal(p.winRate * 100)} % de victoires contre ${c.name} (${whole(p.games)} parties)`,
+    ),
+    partner &&
+      box("duos", partner === "support" ? "MEILLEURS SUPPORTS" : "MEILLEURS ADC", help.duos, partner, (p) =>
+        `${c.name} avec ${p.name} : ${decimal(p.winRate * 100)} % de victoires (${whole(p.games)} parties)`,
+      ),
+  ]);
 }
 
 function helpPick(p, position, title) {
   const button = el("button", "rp-help-pick", [
     champIcon(p.championId, p.name),
-    el("span", "rp-help-text", [
-      el("span", "rp-name", upper(p.name)),
-      el("span", `rp-num ${rateClassOf(p.winRate)}`, `${decimal(p.winRate * 100)} %`),
-    ]),
+    el("span", `rp-wr ${rateClassOf(p.winRate)}`, `${decimal(p.winRate * 100)} %`),
   ]);
   button.type = "button";
   button.title = `${title} · voir sa page`;
@@ -2536,24 +2544,33 @@ function helpPick(p, position, title) {
   return button;
 }
 
-// Contres et duos des T1, lus un par un (OP.GG répond à une demande à la fois) : la page se complète au fur et à
-// mesure. S'arrête si tu quittes ce mode ou la page ; une erreur reste jusqu'à la prochaine ouverture du poste.
+// Lit les lignes à l'écran pas encore lues, une à la fois (OP.GG répond à une demande à la fois), de haut en bas ;
+// une ligne sortie de l'écran avant son tour n'est pas lue. Relancée à l'affichage du mode, quand la liste défile et
+// quand la fenêtre change de taille. Chaque réponse remplit les lignes de ce champion, sans redessiner la page.
+// S'arrête si tu quittes ce mode ou la page ; une erreur reste jusqu'à la prochaine ouverture du poste.
 async function loadRoleHelp(view) {
   if (view.helpLoading) return;
   view.helpLoading = true;
   const { meta } = view;
-  for (const c of roleHelpChamps(meta)) {
-    if (roleView !== view || view.mode !== "help") break;
-    if (view.help[c.championId]) continue;
+  while (roleView === view && view.mode === "help") {
+    const box = $("rp-body").getBoundingClientRect();
+    const next = view.helpRows.find(({ champ, row }) => {
+      if (view.help[champ.championId] || !row.isConnected) return false;
+      const rect = row.getBoundingClientRect();
+      return rect.bottom > box.top && rect.top < box.bottom;
+    });
+    if (!next) break;
+    const id = next.champ.championId;
     // Un autre champion du poste : OP.GG donne la liste complète des duels avec un guide de couloir contre lui.
-    const against = meta.champions.find((o) => o.championId !== c.championId)?.championId ?? 0;
+    const against = meta.champions.find((o) => o.championId !== id)?.championId ?? 0;
     try {
-      view.help[c.championId] = await invoke("role_help", { position: meta.position, championId: c.championId, againstId: against });
+      view.help[id] = await invoke("role_help", { position: meta.position, championId: id, againstId: against });
     } catch (error) {
-      view.help[c.championId] = { error: String(error) };
+      view.help[id] = { error: String(error) };
     }
-    view.helpCount++;
-    if (roleView === view && lastState) render(lastState);
+    for (const { champ, row } of view.helpRows) {
+      if (champ.championId === id && row.isConnected) row.lastElementChild.replaceWith(helpBody(view, champ));
+    }
   }
   view.helpLoading = false;
 }
@@ -2952,6 +2969,11 @@ function setupRoles() {
       else openRole(button.dataset.role);
     });
   }
+  const moreHelp = () => {
+    if (roleView?.mode === "help") loadRoleHelp(roleView);
+  };
+  $("rp-body").addEventListener("scroll", moreHelp, { passive: true });
+  window.addEventListener("resize", moreHelp);
   for (const button of document.querySelectorAll(".rp-mode")) {
     button.addEventListener("click", () => {
       if (!roleView || roleView.mode === button.dataset.mode) return;

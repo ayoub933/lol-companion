@@ -567,11 +567,13 @@ le classement d'OP.GG (patch en cours, tous rangs confondus) ; un reclic, le bou
   tiens (tes 10 plus joués à ce poste). « TABLEAU » donne le même classement en colonnes (place, tier,
   victoires, pick, bans, KDA, parties, évolution), trié d'un clic sur une colonne (reclic : dans l'autre
   sens) ;
-- « CONTRES » (« CONTRES & DUOS » en ADC et en support) : chaque T1 (8 au plus) avec les 3 champions qui le
-  battent le mieux à ce poste (leur % de victoires contre lui, comme « Les plus durs » sur sa page) et, en ADC
-  et en support, ses 3 meilleurs partenaires du bas (% de victoires du duo). Lus sur OP.GG seulement en ouvrant
-  ce mode, un champion après l'autre (une ou deux petites demandes chacun ; la page se remplit au fur et à
-  mesure), puis gardés 3 h. Un clic sur un champion ouvre sa page ;
+- « CONTRES » (« CONTRES & DUOS » en ADC et en support) : tous les champions du poste, par tier puis place
+  (comme le tableau, un titre à la couleur de chaque tier), chacun avec les 6 champions qui le battent le mieux à
+  ce poste (cadre rougeâtre « CONTRÉ PAR », comme l'équipe d'en face au Ctrl+X : leur % de victoires contre lui,
+  comme « Les plus durs » sur sa page) et, en ADC et en support, ses 6 meilleurs partenaires du bas (cadre
+  bleuté : % de victoires du duo, parmi les 10 duos que retient OP.GG). Une ligne n'est lue sur OP.GG que quand
+  elle apparaît à l'écran (une ou deux petites demandes, une ligne à la fois, de haut en bas ; une ligne passée
+  en défilant avant son tour n'est pas lue), puis gardée 3 h. Un clic sur un champion ouvre sa page ;
 - à droite : toi à ce poste (victoires, parties, KDA moyen, tes 3 champions les plus joués et leur tier),
   d'après les parties suivies par l'app ; le patch (les 3 plus fortes montées et chutes au classement) ; à
   surveiller (les 3 plus bannis, et les pépites : moins joués que la moitié du classement, mais à 51 % de

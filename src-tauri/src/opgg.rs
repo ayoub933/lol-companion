@@ -423,6 +423,36 @@ impl Client {
         Ok(counters_from(&doc))
     }
 
+    /// Ses partenaires au poste `partner` (le bas : support pour un ADC, ADC pour un support) : les 10 duos que
+    /// retient OP.GG, du plus haut % de victoires au plus bas.
+    pub async fn synergies(&mut self, champ: &Champ, position: &str, partner: &str) -> Result<Vec<Pick>, String> {
+        let args = json!({
+            "champion": self.name_of(champ),
+            "my_position": position,
+            "synergy_position": partner,
+            "lang": LANG,
+            "client_app": APP,
+            "desired_output_fields": ["data.synergies[].{synergy_champion_id,synergy_champion_name,play,win,win_rate}"],
+        });
+        let text = self.tool_text("lol_get_champion_synergies", args).await?;
+        let doc = to_json_doc(&text).ok_or_else(|| UNREADABLE.to_string())?;
+        let mut picks: Vec<Pick> = doc["data"]["synergies"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|c| {
+                Some(Pick {
+                    champion_id: c["synergy_champion_id"].as_i64()?,
+                    name: c["synergy_champion_name"].as_str().unwrap_or_default().to_string(),
+                    win_rate: exact_win_rate(c).unwrap_or_else(|| c["win_rate"].as_f64().unwrap_or(0.0)),
+                    games: c["play"].as_u64().unwrap_or(0),
+                })
+            })
+            .collect();
+        picks.sort_by(|a, b| b.win_rate.total_cmp(&a.win_rate).then(b.games.cmp(&a.games)));
+        Ok(picks)
+    }
+
     /// Tout ce qu'OP.GG sait d'un champion à un poste, pour sa page : build, stats à chaque poste, duels, partenaires.
     pub async fn champion_page_doc(&mut self, champ: &Champ, position: &str) -> Result<Value, String> {
         let fields: Vec<&str> = FIELDS.iter().chain(&PAGE_FIELDS).copied().collect();
