@@ -2792,6 +2792,98 @@ button.pick:hover {
   font-weight: 800;
   font-size: 13px;
 }
+/* Tes meilleurs choix (avant de verrouiller), à la place du duel : rang, champion, ton bilan à ce poste, son tier
+   OP.GG, puis ses victoires contre ton adversaire direct (ou à ce poste). */
+.best {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+.best-row {
+  display: grid;
+  grid-template-columns: 18px 30px minmax(0, 1fr) 128px 34px 64px;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 3px 12px 3px 8px;
+  background: var(--panel);
+}
+.best-row.current {
+  background: var(--ally-bg);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.best-row > span:nth-child(n + 4) {
+  text-align: right;
+}
+.best-head {
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  background: none;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.best-row .rank {
+  text-align: center;
+  color: var(--muted);
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 15px;
+}
+.best-name {
+  overflow: hidden;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.best-mine {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.best-mine strong {
+  font-weight: 700;
+  color: var(--text);
+}
+.best-mine strong.rate-hi {
+  color: var(--accent-light);
+}
+.best-mine strong.rate-lo {
+  color: var(--defeat);
+}
+.best-rate {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 15px;
+  white-space: nowrap;
+}
+/* Bouton du titre : tes meilleurs choix ↔ le duel du champion survolé. */
+.best-toggle {
+  flex: none;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text-2);
+  font-family: var(--display);
+  font-style: normal;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.best-toggle:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
 /* Avec les contres au-dessus : les 3 partenaires sur une ligne, en petit. */
 .with-counters .duo-list {
   display: grid;

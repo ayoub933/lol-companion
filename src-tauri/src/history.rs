@@ -4,7 +4,12 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{collections::HashMap, fs, io::Write, path::PathBuf};
+use std::{
+    collections::{HashMap, HashSet},
+    fs,
+    io::Write,
+    path::PathBuf,
+};
 
 const FILE: &str = "historique.jsonl";
 const RAW_FILE: &str = "derniere-partie.json";
@@ -53,6 +58,9 @@ pub struct GameRecord {
     pub strengths: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub weaknesses: Vec<String>,
+    /// Poste deviné pour une partie de la liste du client (voir roles) ; ni enregistré ni envoyé à l'interface.
+    #[serde(skip)]
+    pub lane: String,
 }
 
 /// Totaux d'un champion : l'interface en tire les moyennes.
@@ -110,6 +118,23 @@ impl History {
 
     pub fn contains(&self, game_id: i64, puuid: &str) -> bool {
         self.get(game_id, puuid).is_some()
+    }
+
+    /// Tes champions à ce poste, (champion, parties, victoires) : d'après les parties suivies par l'app, et celles
+    /// de `recent` (ta liste du client, poste deviné) qu'elle n'a pas suivies.
+    pub fn champions_at(&self, puuid: Option<&str>, position: &str, recent: &[GameRecord]) -> Vec<(i64, u64, u64)> {
+        let known: HashSet<i64> = self.of(puuid).map(|g| g.game_id).collect();
+        let tracked = self.of(puuid).filter(|g| g.position == position);
+        let others = recent
+            .iter()
+            .filter(|g| puuid.is_some_and(|puuid| g.puuid == puuid) && g.lane == position && !known.contains(&g.game_id));
+        let mut totals: HashMap<i64, (u64, u64)> = HashMap::new();
+        for g in tracked.chain(others) {
+            let entry = totals.entry(g.champion_id).or_default();
+            entry.0 += 1;
+            entry.1 += u64::from(g.win);
+        }
+        totals.into_iter().map(|(id, (games, wins))| (id, games, wins)).collect()
     }
 
     /// Cette partie, jouée par ce compte.
@@ -1200,6 +1225,8 @@ pub fn record_from(doc: &Value, puuid: Option<&str>, summoner_id: Option<u64>, c
         .or_else(|| participants.first().filter(|_| participants.len() == 1))?;
     let s = &me["stats"];
     let n = |key: &str| s[key].as_u64().unwrap_or(0);
+    // Liste de tes dernières parties (le client n'y met que toi) : ton poste, deviné comme pour les 10 joueurs.
+    let lane = if participants.len() == 1 { position_of(roles(doc, participants)[0]) } else { "" };
     Some(GameRecord {
         game_id: doc["gameId"].as_i64()?,
         puuid: puuid.unwrap_or_default().to_string(),
@@ -1216,6 +1243,7 @@ pub fn record_from(doc: &Value, puuid: Option<&str>, summoner_id: Option<u64>, c
         gold: n("goldEarned"),
         damage: n("totalDamageDealtToChampions"),
         vision: n("visionScore"),
+        lane: lane.to_string(),
         ..Default::default()
     })
 }

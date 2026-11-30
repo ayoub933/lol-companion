@@ -165,6 +165,20 @@ survolé, les trois viennent du classement. Le bloc disparaît une fois ton ban 
 
 Les champions déjà pris ou bannis sont retirés de ces listes.
 
+**Tes meilleurs choix** (à la place du duel, tant que ton champion n'est pas verrouillé) : tes 5 champions les
+mieux placés pour cette partie, à ton poste. Ils viennent de tes parties à ce poste : celles suivies par l'app,
+et celles de ta liste du client qu'elle n'a pas suivies (poste deviné comme dans le bilan : objet de rôle,
+Châtiment, objet de support, couloir annoncé par le client). Pour chacun : ton % de victoires et tes parties à
+ce poste, son tier OP.GG à ce poste, et ses victoires contre ton adversaire direct sur OP.GG (« VS ZED »), ou à
+ce poste tant que ton adversaire n'est pas connu (« AU POSTE ») ; au survol, le détail et ton bilan contre lui.
+- Classement : ton % de victoires, compté avec 10 parties à 50 % en plus (une seule victoire ne vaut pas
+  100 %, et l'habitude d'un champion compte), plus son avantage : ses victoires contre ton adversaire sur OP.GG
+  moins 50 % (54 % : +4), ou à défaut ses victoires à ce poste ; sans données OP.GG, seul ton % compte.
+- Les champions déjà pris ou bannis sont retirés ; le champion que tu survoles est en bleu.
+- Rien de plus à demander à OP.GG : la liste de « Contre X » et le classement du poste sont déjà en mémoire.
+- Quand tu survoles un champion et que son duel est connu, « LE DUEL › » montre son duel ; « ‹ TES CHOIX »
+  revient à la liste. Une fois ton champion verrouillé, le duel seulement.
+
 **Un clic sur un champion de la grille, sans le verrouiller**, affiche déjà ses runes, son build et le
 duel contre ton adversaire (« Aperçu ») : rien n'est mis dans le client tant qu'il n'est pas verrouillé.
 

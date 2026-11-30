@@ -38,6 +38,8 @@ const REMAKE_SECONDS: u64 = 300;
 const MATCHES_SHOWN: usize = 10;
 /// Contres proposés en sélection (les champions qui battent le mieux ton adversaire).
 const COUNTERS_SHOWN: usize = 10;
+/// Tes meilleurs choix proposés en sélection (tes champions à ton poste).
+const BEST_SHOWN: usize = 5;
 /// Bans conseillés : au plus 2 champions qui battent le tien, complétés par les plus forts de ton poste.
 const BANS_SHOWN: usize = 3;
 const BAN_COUNTERS: usize = 2;
@@ -293,6 +295,28 @@ pub struct RuneImport {
     /// importée), choisie d'un clic ou la première.
     pub pages: Vec<RunePage>,
     pub page: usize,
+    /// Avant de verrouiller : tes champions à ton poste, classés pour cette partie (voir best_picks).
+    pub best: Vec<BestPick>,
+}
+
+/// Un de tes champions à ton poste, pour « Tes meilleurs choix ».
+#[derive(Serialize, Clone, Default, PartialEq, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct BestPick {
+    pub champion_id: i64,
+    pub name: String,
+    /// Tes parties et victoires avec lui à ce poste (parties suivies par l'app et ta liste du client).
+    pub games: u64,
+    pub wins: u64,
+    /// Son tier OP.GG à ce poste (0 : pas classé) et ses victoires à ce poste.
+    pub tier: u8,
+    pub position_rate: f64,
+    /// Ses victoires contre ton adversaire direct sur OP.GG, et ses parties contre lui (None : duel inconnu).
+    pub versus_rate: Option<f64>,
+    pub versus_games: u64,
+    /// Ton bilan contre ton adversaire direct avec lui (parties suivies par l'app).
+    pub duel_games: u64,
+    pub duel_wins: u64,
 }
 
 /// Une page de runes proposée.
@@ -1819,6 +1843,7 @@ impl Tracker {
             });
             let taken = taken_champions(&session, &enemies);
             result.help = self.pick_help(base, password, position, mode, opponent.as_ref(), partner, &taken).await;
+            result.best = self.best_picks(base, password, position, opponent.as_ref(), &taken).await;
         }
         // Phase des bans : qui bannir, tant que ton ban n'est pas fait.
         if laning && my_ban_pending(&session) {
@@ -1908,6 +1933,67 @@ impl Tracker {
             }
         }
         Some(help)
+    }
+
+    /// Tes meilleurs choix : tes champions à ce poste (voir History::champions_at), sans ceux déjà pris ou bannis,
+    /// classés par ton % de victoires (compté avec 10 parties à 50 % en plus : une seule victoire ne vaut pas
+    /// 100 %, l'habitude d'un champion compte) plus l'avantage du champion : ses victoires contre ton adversaire
+    /// direct sur OP.GG moins 50 %, ou à défaut ses victoires à ce poste. Rien de nouveau à demander : la liste des
+    /// contres (« Contre X ») et le classement du poste sont déjà en mémoire.
+    async fn best_picks(
+        &mut self,
+        base: &str,
+        password: &str,
+        position: &str,
+        opponent: Option<&opgg::Champ>,
+        taken: &[i64],
+    ) -> Vec<BestPick> {
+        let pool = self.history.champions_at(self.puuid.as_deref(), position, &self.recent_records);
+        if pool.is_empty() {
+            return Vec::new();
+        }
+        let ranked: HashMap<i64, (u8, f64)> = self
+            .lane_meta(base, password)
+            .await
+            .and_then(|meta| meta.get(position))
+            .map(|list| list.iter().map(|c| (c.champion_id, (c.tier, c.win_rate))).collect())
+            .unwrap_or_default();
+        let versus: HashMap<i64, (f64, u64)> = opponent
+            .and_then(|o| self.counters_cache.get(&(o.id, position.to_string())))
+            .map(|list| list.iter().map(|p| (p.champion_id, (p.win_rate, p.games))).collect())
+            .unwrap_or_default();
+        let mut picks: Vec<(f64, BestPick)> = pool
+            .into_iter()
+            .filter(|(id, _, _)| !taken.contains(id))
+            .map(|(id, games, wins)| {
+                let (tier, position_rate) = ranked.get(&id).copied().unwrap_or((0, 0.0));
+                let duel = versus.get(&id).copied();
+                let edge = duel.map(|(rate, _)| rate).or((position_rate > 0.0).then_some(position_rate));
+                let mine = (wins as f64 + 5.0) / (games as f64 + 10.0) * 100.0;
+                let score = mine + edge.map_or(0.0, |rate| rate * 100.0 - 50.0);
+                let (duel_games, duel_wins) =
+                    opponent.map_or((0, 0), |o| self.history.versus(self.puuid.as_deref(), id, o.id));
+                let pick = BestPick {
+                    champion_id: id,
+                    games,
+                    wins,
+                    tier,
+                    position_rate,
+                    versus_rate: duel.map(|(rate, _)| rate),
+                    versus_games: duel.map_or(0, |(_, games)| games),
+                    duel_games,
+                    duel_wins,
+                    ..Default::default()
+                };
+                (score, pick)
+            })
+            .collect();
+        picks.sort_by(|a, b| b.0.total_cmp(&a.0).then(b.1.games.cmp(&a.1.games)));
+        let mut best: Vec<BestPick> = picks.into_iter().take(BEST_SHOWN).map(|(_, pick)| pick).collect();
+        for pick in &mut best {
+            pick.name = self.champ(base, password, pick.champion_id).await.name;
+        }
+        best
     }
 
     /// Liste complète des contres de ton adversaire (gardée en mémoire). OP.GG la donne avec un guide

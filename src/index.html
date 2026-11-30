@@ -214,7 +214,14 @@
         </section>
 
         <section class="card duel-panel" id="duel" hidden aria-label="Statistiques du duel">
-          <h2><span class="mark" aria-hidden="true"></span>LE DUEL<span class="aside" id="matchup-games"></span></h2>
+          <h2>
+            <span class="mark" aria-hidden="true"></span><span id="duel-title">LE DUEL</span>
+            <span class="aside" id="matchup-games"></span>
+            <!-- Avant de verrouiller : passer de tes meilleurs choix au duel du champion survolé, et inversement. -->
+            <button type="button" class="best-toggle" id="best-toggle" hidden></button>
+          </h2>
+          <!-- Tes meilleurs choix (main.js, renderBest()). -->
+          <div class="best" id="best" hidden></div>
           <div class="duel-rates" id="duel-rates">
             <span class="rate me" id="rate-me"></span>
             <span class="rate-label">VICTOIRES<br />DANS CE DUEL</span>

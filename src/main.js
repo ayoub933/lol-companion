@@ -1057,6 +1057,56 @@ function renderSelection(runes) {
   renderBuild(runes);
 }
 
+// Tes meilleurs choix : tes champions à ton poste (parties suivies par l'app et ta liste du client), classés pour
+// cette partie par ton % de victoires et l'avantage du champion (voir best_picks dans lol.rs). Le champion survolé
+// est en bleu.
+function renderBest(runes) {
+  const list = runes.best ?? [];
+  const opponent = runes.enemies.find((e) => e.id === runes.opponentId);
+  $("matchup-games").textContent = list.length ? "tes parties à ce poste" : "";
+  if (!list.length) {
+    $("best").replaceChildren(
+      el("p", "empty-msg", "Pas de champion à proposer : pas encore de parties à ce poste (suivies par l'app ou dans ta liste du client), ou tes champions sont déjà pris ou bannis."),
+    );
+    return;
+  }
+  const percent = (rate) => `${decimal(rate * 100)}\u00a0%`;
+  // Dernière colonne : contre ton adversaire direct s'il est connu, sinon à ce poste (le classement suit la même).
+  const versus = Boolean(opponent);
+  const head = el("div", "best-row best-head", [
+    el("span", "", ""),
+    el("span", "", ""),
+    el("span", "", ""),
+    el("span", "", "TOI"),
+    el("span", "", "TIER"),
+    el("span", "", versus ? `VS ${upper(opponent.name)}` : "AU POSTE"),
+  ]);
+  const rows = list.map((p, i) => {
+    const rate = versus ? p.versusRate : p.positionRate || null;
+    const row = el("div", `best-row${p.championId === runes.championId ? " current" : ""}`, [
+      el("span", "rank", i + 1),
+      champIcon(p.championId, p.name),
+      el("span", "best-name", upper(p.name)),
+      el("span", "best-mine", [el("strong", rateClass(p.wins, p.games), `${Math.round((p.wins / p.games) * 100)} %`), ` · ${plural(p.games, "partie")}`]),
+      el("span", "", p.tier ? [el("span", `opgg-tier t${p.tier}`, `T${p.tier}`)] : "–"),
+      el("span", `best-rate ${rate == null ? "" : rateClassOf(rate)}`, rate == null ? "–" : percent(rate)),
+    ]);
+    row.title = [
+      `${p.name} : ${plural(p.wins, "victoire")} en ${plural(p.games, "partie")} à ce poste (parties suivies par l'app et ta liste du client)`,
+      p.tier ? `Tier ${p.tier} à ce poste sur OP.GG, ${percent(p.positionRate)} de victoires` : "Pas classé à ce poste sur OP.GG",
+      opponent &&
+        (p.versusRate == null
+          ? `Pas de données OP.GG contre ${opponent.name} : classé d'après ses victoires à ce poste`
+          : `${percent(p.versusRate)} de victoires contre ${opponent.name} sur OP.GG (${plural(p.versusGames, "partie")})`),
+      opponent && p.duelGames > 0 && `Ton bilan contre ${opponent.name} avec lui : ${p.duelWins} V – ${p.duelGames - p.duelWins} D`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    return row;
+  });
+  $("best").replaceChildren(head, ...rows);
+}
+
 // Toi (avec ton skin) contre ton adversaire direct (son illustration de base).
 function renderDuelHero(runes) {
   $("duel-hero").hidden = false;
@@ -1082,11 +1132,24 @@ function renderDuelHero(runes) {
   setName($("them-name"), opponent ? upper(opponent.name) : "?", !opponent);
 }
 
-// Le duel selon OP.GG, et ton bilan dans ce duel d'après l'historique de l'app.
+// Le duel selon OP.GG, et ton bilan dans ce duel d'après l'historique de l'app. Avant de verrouiller, tes meilleurs
+// choix sont à sa place ; le duel du champion survolé reste à un clic (« LE DUEL »).
+let duelChosen = false; // « LE DUEL » cliqué avant de verrouiller
 function renderDuel(runes) {
   $("duel").hidden = false;
   const matchup = runes.matchup;
   const ready = runes.laning && runes.championId > 0 && runes.enemies.length > 0 && Boolean(matchup || runes.duelGames);
+  const choosing = runes.laning && !(runes.championId > 0 && !runes.preview);
+  if (!choosing) duelChosen = false;
+  const best = choosing && !(duelChosen && ready);
+  $("duel-title").textContent = best ? "TES MEILLEURS CHOIX" : "LE DUEL";
+  $("best-toggle").hidden = !(choosing && ready);
+  $("best-toggle").textContent = best ? "LE DUEL ›" : "‹ TES CHOIX";
+  $("best").hidden = !best;
+  if (best) {
+    for (const id of ["duel-rates", "duel-bar", "duel-meta", "duel-record", "matchup-tip", "duel-empty"]) $(id).hidden = true;
+    return renderBest(runes);
+  }
   $("duel-empty").hidden = ready;
   $("duel-empty").textContent = !runes.laning
     ? "Pas de duel dans ce mode : il n'y a pas de postes."
@@ -3265,6 +3328,11 @@ window.addEventListener("DOMContentLoaded", async () => {
     else if (roleView || champView?.role) goBack();
   });
   for (const input of settingInputs()) input.addEventListener("change", saveSettings);
+  // Avant de verrouiller : tes meilleurs choix ou le duel du champion survolé.
+  $("best-toggle").addEventListener("click", () => {
+    duelChosen = !duelChosen;
+    if (lastState?.runes) renderDuel(lastState.runes);
+  });
   $("update-button").addEventListener("click", async () => {
     $("update-button").disabled = true;
     $("update-text").textContent = "Téléchargement de la mise à jour… l'app va redémarrer.";
