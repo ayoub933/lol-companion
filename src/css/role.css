@@ -1,0 +1,524 @@
+/* Page d'un poste. */
+
+/* ---------- Page d'un poste : tier list (ou tableau) à gauche, tes stats, le patch et les champions à surveiller à
+   droite ---------- */
+
+body[data-view="role"] main {
+  grid-template-columns: minmax(0, 1fr);
+}
+.role-page {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  gap: 10px;
+}
+.rp-main {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rp-icon {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  background: var(--accent-light);
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+.rp-title,
+.rp-tier-label {
+  cursor: help;
+}
+.rp-modes {
+  display: flex;
+  gap: 4px;
+  margin-left: 14px;
+}
+.rp-mode {
+  padding: 3px 9px 2px;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--muted);
+  font-family: var(--display);
+  font-style: normal;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.rp-mode:hover {
+  color: var(--text);
+}
+.rp-mode[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.rp-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.rp-body::-webkit-scrollbar,
+.rp-rows::-webkit-scrollbar {
+  width: 8px;
+}
+.rp-body::-webkit-scrollbar-thumb,
+.rp-rows::-webkit-scrollbar-thumb {
+  background: var(--chip);
+}
+
+/* Tier list : une rangée par tier, son nom à sa couleur à gauche, les champions à la suite. */
+.rp-tiers {
+  display: flex;
+  flex-direction: column;
+}
+.rp-tier {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.rp-tier:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+.rp-tier.t1 { --tier: #ffb83d; }
+.rp-tier.t2 { --tier: var(--victory); }
+.rp-tier.t3 { --tier: var(--accent-light); }
+.rp-tier.t4 { --tier: var(--muted); }
+.rp-tier.t5 { --tier: var(--defeat); }
+.rp-tier-label {
+  align-self: start;
+  height: 73px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-left: 4px solid var(--tier);
+  background: color-mix(in srgb, var(--tier) 12%, transparent);
+}
+.rp-tier-label b {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 29px;
+  line-height: 1;
+  color: var(--tier);
+}
+.rp-tier-label span {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.rp-tier-champs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rp-none {
+  align-self: center;
+  color: var(--faint);
+  font-size: 15px;
+}
+.rp-champ {
+  position: relative;
+  width: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+}
+.rp-champ .icon {
+  width: 54px;
+  height: 54px;
+}
+.rp-champ:hover .icon {
+  filter: brightness(1.2);
+}
+/* Un de tes champions à ce poste : un trait bleu sous son icône. */
+.rp-champ.mine::after {
+  content: "";
+  position: absolute;
+  top: 55px;
+  left: 5px;
+  right: 5px;
+  height: 3px;
+  background: var(--accent-light);
+}
+.rp-wr {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.rp-move {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  padding: 1px 3px 0;
+  background: var(--bg);
+  font-size: 12px;
+  line-height: 1;
+}
+.rp-move.up,
+.rp-stat.up,
+.rp-num.up {
+  color: var(--victory);
+}
+.rp-move.down,
+.rp-stat.down,
+.rp-num.down {
+  color: var(--defeat);
+}
+
+/* Tableau : en-têtes triables, lignes compactes ; seul le tableau défile. */
+.rp-table {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rp-rows {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+}
+.rp-row {
+  flex: none;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 58px 100px 78px 78px 62px 96px 94px;
+  align-items: center;
+  height: 38px;
+  padding: 0 10px 0 5px;
+  border: none;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rp-row:hover {
+  background: var(--chip);
+}
+.rp-row.mine {
+  box-shadow: inset 4px 0 var(--accent-light);
+}
+.rp-row.rp-head {
+  height: 32px;
+  margin-bottom: 2px;
+  background: none;
+  cursor: default;
+}
+.rp-sort {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-align: left;
+  cursor: pointer;
+}
+.rp-sort:hover,
+.rp-sort.up,
+.rp-sort.down {
+  color: var(--text);
+}
+.rp-sort.up::after {
+  content: " ▲";
+}
+.rp-sort.down::after {
+  content: " ▼";
+}
+.rp-num {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rp-who {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rp-who .icon {
+  width: 30px;
+  height: 30px;
+}
+
+/* Colonne de droite : 3 encarts de lignes compactes (les deux derniers sur deux colonnes). */
+.rp-side {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rp-side > .card:last-child {
+  flex: 1 1 auto;
+}
+.rp-list {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rp-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.rp-line {
+  min-width: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 4px;
+  border: none;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rp-line:hover {
+  background: var(--chip);
+}
+.rp-line .icon {
+  width: 29px;
+  height: 29px;
+}
+.rp-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 16px;
+}
+.rp-stat {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.rp-me-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.rp-me-rate {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 1;
+}
+.rp-me-kda {
+  margin-left: auto;
+  font-size: 17px;
+  font-weight: 600;
+}
+/* Mode « contres » : une ligne par champion, par tier (un titre à sa couleur avant chaque tier) ; à droite, ses
+   contres dans un cadre rougeâtre (comme l'équipe d'en face au Ctrl+X) et, en ADC et en support, ses partenaires
+   dans un cadre bleuté. */
+.rp-help {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rp-help-tier {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 3px 0 2px 10px;
+  border-left: 4px solid var(--tier);
+}
+.rp-help-tier:first-child {
+  margin-top: 0;
+}
+.rp-help-tier.t1 { --tier: #ffb83d; }
+.rp-help-tier.t2 { --tier: var(--victory); }
+.rp-help-tier.t3 { --tier: var(--accent-light); }
+.rp-help-tier.t4 { --tier: var(--muted); }
+.rp-help-tier.t5 { --tier: var(--defeat); }
+.rp-help-tier b {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--tier);
+}
+.rp-help-tier span {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.rp-help-row {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 6px 6px;
+  background: var(--panel);
+}
+.rp-help-row.alt {
+  background: var(--chip);
+}
+.rp-help-row.mine {
+  box-shadow: inset 4px 0 var(--accent-light);
+}
+.rp-help-head {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rp-help-head .icon {
+  width: 46px;
+  height: 46px;
+}
+.rp-help-head:hover .icon,
+.rp-help-pick:hover .icon {
+  filter: brightness(1.2);
+}
+.rp-help-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rp-help-head .rp-name {
+  font-size: 18px;
+}
+.rp-help-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Même hauteur lue ou pas encore lue : la liste ne saute pas en se remplissant. */
+.rp-help-body {
+  min-width: 0;
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* Les cadres se partagent toute la largeur ; leurs 6 champions s'y répartissent à égale distance. */
+.rp-help-box {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px 7px;
+  border-top: 2px solid var(--box);
+  background: linear-gradient(var(--box-bg), var(--box-bg)), var(--panel-2);
+}
+.rp-help-box.counters {
+  --box: var(--enemy);
+  --box-bg: rgba(255, 122, 47, 0.08);
+}
+.rp-help-box.duos {
+  --box: var(--accent);
+  --box-bg: rgba(36, 86, 214, 0.12);
+}
+.rp-help-label {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.1em;
+}
+.rp-help-box.counters .rp-help-label {
+  color: var(--enemy-text);
+}
+.rp-help-box.duos .rp-help-label {
+  color: var(--accent-light);
+}
+.rp-help-picks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.rp-help-picks .rp-none {
+  grid-column: 1 / -1;
+}
+.rp-help-pick {
+  justify-self: center;
+  width: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+}
+.rp-help-pick .icon {
+  width: 38px;
+  height: 38px;
+}
+.rp-help-pick .rp-wr {
+  font-size: 12px;
+}
+.rp-help-body.single {
+  min-height: 92px;
+}
+.rp-help-body.single .rp-help-pick {
+  width: 52px;
+}
+.rp-help-body.single .rp-help-pick .icon {
+  width: 46px;
+  height: 46px;
+}
+.rp-help-body.single .rp-help-pick .rp-wr {
+  font-size: 14px;
+}
+.rp-help-wait {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Tiers des lignes et du tableau, à la taille de leur texte. */
+.role-page .opgg-tier {
+  padding: 0 6px;
+  font-size: 16px;
+  line-height: 21px;
+}

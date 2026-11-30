@@ -1,0 +1,444 @@
+/* Commun : polices, mise en page des écrans, blocs, en-tête. Les fichiers de css/ se suivent dans l'ordre de index.html. */
+
+/* Style « plateau télé » : fond sombre, blocs encadrés, bandes obliques, chiffres en Barlow Condensed. */
+
+/* Polices embarquées (licence SIL OFL 1.1, voir fonts/OFL.txt). */
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-style: italic; font-weight: 700; font-display: swap; src: url("../fonts/barlow-condensed-latin-700-italic.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url("../fonts/barlow-condensed-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-style: italic; font-weight: 800; font-display: swap; src: url("../fonts/barlow-condensed-latin-800-italic.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/barlow-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/barlow-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/barlow-latin-600-normal.woff2") format("woff2"); }
+
+:root {
+  color-scheme: dark;
+  --bg: #0f0e12;
+  /* Blocs : fond et cadre ; à l'intérieur, les lignes et cases un ton plus clair. */
+  --card: #17161d;
+  --card-line: #2b2a34;
+  --panel: #1f1e27;
+  --panel-2: #131217;
+  --chip: #282731;
+  --line: #2e2d36;
+  --text: #f2f2f5;
+  --text-2: #d5d5de;
+  --muted: #a6a6b3;
+  --faint: #6e6e7a;
+  /* Ton équipe en bleu, l'équipe d'en face en orange. */
+  --accent: #2456d6;
+  --accent-light: #8eaef0;
+  --ally-bg: #182240;
+  --enemy: #ff7a2f;
+  --enemy-text: #ff8f52;
+  --enemy-bg: #3e261f;
+  /* Résultats : victoire en vert-bleu, défaite en rouge-rose (historique, forme, bilans). */
+  --victory: #2fd0b5;
+  --victory-tint: rgba(47, 208, 181, 0.17);
+  --defeat: #ff5a7a;
+  --defeat-tint: rgba(255, 90, 122, 0.17);
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Barlow", "Segoe UI", sans-serif;
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.4;
+  background: var(--bg);
+  color: var(--text);
+}
+
+[hidden] {
+  display: none !important;
+}
+/* Image que le client n'a pas donnée (fermé...) : cachée, sa place reste. */
+.missing {
+  visibility: hidden;
+}
+
+button {
+  font: inherit;
+}
+
+/* ---------- Mise en page ----------
+   js/main.js règle l'échelle (zoom) selon la taille de la fenêtre : les tailles ci-dessous sont celles de la
+   fenêtre standard, 1280 × 720. Les blocs y forment un tableau de bord qui remplit la fenêtre : des colonnes
+   alignées en haut et en bas, le dernier bloc de chaque colonne allant jusqu'en bas (classe « grow »). */
+
+body {
+  box-sizing: border-box;
+  max-width: 644px;
+  margin: 0 auto;
+  padding: 8px 12px 12px;
+}
+body.board {
+  max-width: none;
+  height: var(--vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+html.board {
+  overflow: hidden;
+}
+
+/* Fenêtre étroite : une seule colonne qui défile, les blocs dans cet ordre (les trois .col s'effacent). */
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+body:not(.board) .col {
+  display: contents;
+}
+#player { order: 1; }
+#form { order: 2; }
+#history { order: 3; }
+#moment { order: 4; }
+#lp { order: 5; }
+#stats { order: 6; }
+#duel-hero { order: 10; }
+#bans { order: 11; }
+#duel { order: 12; }
+#picks { order: 13; }
+#help { order: 14; }
+#runes { order: 15; }
+#build { order: 16; }
+#score { order: 20; }
+#game-loading { order: 21; }
+#me-card { order: 22; }
+#game-build { order: 23; }
+#faceoff { order: 24; }
+#hint { order: 30; }
+#champ-hero { order: 40; }
+#champ-stats { order: 41; }
+#champ-runes { order: 42; }
+#champ-build { order: 43; }
+#champ-duels { order: 44; }
+#champ-duos { order: 45; }
+#champ-players { order: 46; }
+
+/* Tableau de bord : une grille par écran (en douzièmes de la largeur). */
+body.board main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 10px;
+}
+body[data-view="lobby"] main {
+  grid-template-columns: 4fr 5fr 3fr;
+}
+/* Salon d'un joueur cherché : sans tes LP ni tes stats, l'historique prend leur place. */
+body.searching[data-view="lobby"] main {
+  grid-template-columns: 4fr 8fr;
+}
+body[data-view="selection"] main {
+  grid-template-columns: 5fr 4fr 3fr;
+}
+body[data-view="game"] main {
+  grid-template-columns: 4fr 8fr;
+}
+/* Page d'un champion cherché : les colonnes du salon. */
+body[data-view="champion"] main {
+  grid-template-columns: 4fr 5fr 3fr;
+}
+body.board .col {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  container-type: inline-size;
+}
+/* Fenêtre étroite : la colonne unique sert de mesure aux illustrations. */
+main {
+  container-type: inline-size;
+}
+body.board .col.unused {
+  display: none;
+}
+body.board .card {
+  flex: none;
+}
+body.board .card.grow {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* ---------- Blocs ---------- */
+
+.card {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px 14px;
+  background: var(--card);
+  border: 1px solid var(--card-line);
+}
+/* Le trait bleu en haut à gauche de chaque cadre. */
+.card::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  width: 42px;
+  height: 3px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.card::-webkit-scrollbar {
+  width: 8px;
+}
+.card::-webkit-scrollbar-thumb {
+  background: var(--chip);
+}
+
+/* Bloc sans contenu pour l'instant : un message, au milieu du cadre. */
+.empty-msg {
+  margin: auto 0;
+  padding: 6px 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 13px;
+}
+/* Résultats. */
+.win {
+  color: var(--victory);
+}
+.loss {
+  color: var(--defeat);
+}
+/* Équipes : la tienne en bleu, celle d'en face en orange. */
+.ally {
+  color: var(--accent-light);
+}
+.enemy {
+  color: var(--enemy-text);
+}
+.faint {
+  color: var(--faint);
+}
+.pos {
+  color: var(--accent-light);
+}
+.neg {
+  color: var(--enemy-text);
+}
+.even {
+  color: var(--text-2);
+}
+.error-text {
+  color: var(--enemy-text);
+}
+
+.kicker {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.kicker.light {
+  color: var(--accent-light);
+}
+.kicker.orange {
+  color: var(--enemy-text);
+}
+
+/* Titre d'un bloc, dans son cadre. */
+h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 17px;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+}
+.mark {
+  flex: none;
+  width: 15px;
+  height: 11px;
+  background: var(--accent);
+  transform: skewX(-12deg);
+}
+.aside {
+  margin-left: auto;
+  font-family: var(--body);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Icône de champion (biseautée). */
+.icon {
+  flex: none;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+span.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--chip);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 13px;
+}
+/* Pas encore choisi. */
+span.icon.slot {
+  clip-path: none;
+  background: none;
+  border: 2px dashed var(--faint);
+}
+
+/* Emblème de rang : l'image du client est une toile 16:9 avec l'emblème au milieu (de 37 à 63 % de la largeur,
+   de 30 à 65 % de la hauteur) ; on n'en montre que le milieu, agrandi. */
+.emblem {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  overflow: hidden;
+  vertical-align: middle;
+}
+.emblem img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 360%;
+  transform: translate(-50%, -47.5%);
+}
+.emblem.big {
+  width: 78px;
+  height: 78px;
+}
+.emblem.mid {
+  width: 40px;
+  height: 40px;
+}
+.emblem.small {
+  width: 20px;
+  height: 20px;
+}
+/* Le nom du rang, quand il n'y a pas d'emblème (non classé, ou image absente). */
+.tier-name {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+}
+.tier-name + .division {
+  margin-left: 5px;
+}
+
+/* Petites cases de chiffres (KDA, CS, or...). */
+.cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+}
+/* Dernier match : chaque colonne prend la place de son contenu (« CS · 7,4/min » est plus long que « Or »),
+   le reste est partagé ; rien n'est coupé. */
+.cells.six {
+  grid-template-columns: repeat(6, auto);
+}
+.cell {
+  min-width: 0;
+  padding: 7px 10px;
+  background: var(--panel);
+}
+.cell .k {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cell .v {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.cells.six .cell {
+  padding: 6px 8px;
+}
+.cells.six .cell .v {
+  font-size: 20px;
+}
+
+/* Bandes obliques derrière les illustrations (et à leur place tant qu'elles manquent). */
+.stripe {
+  position: absolute;
+  top: -12%;
+  height: 124%;
+  transform: skewX(-16deg);
+}
+.blue-1 { left: 34%; width: 52%; background: #1a367f; }
+.blue-2 { left: 58%; width: 26%; background: #2a55c9; }
+.blue-3 { left: 76%; width: 8%; background: #8fb0ff; opacity: 0.55; }
+.blue-4 { left: 14%; width: 6%; background: #2a55c9; opacity: 0.5; }
+.blue-2.wide { left: 12%; width: 42%; }
+.blue-3.thin { left: 48%; width: 14%; opacity: 0.5; }
+.orange-2 { left: 40%; width: 34%; background: #a3441b; }
+.orange-3 { left: 66%; width: 10%; background: #ff9b5e; opacity: 0.45; }
+
+/* ---------- En-tête ---------- */
+
+/* Trois colonnes : la recherche reste au centre exact de la fenêtre, quelle que soit la largeur des côtés. */
+.top {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.brand {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Tableau de bord : l'en-tête reprend les colonnes du tableau (mêmes largeurs, même écart), la recherche
+   part du bord gauche de la colonne du milieu (l'historique au salon). */
+body.board .top {
+  gap: 10px;
+}
+body.board[data-view="lobby"] .top,
+body.board[data-view="champion"] .top,
+body.board[data-view="role"] .top,
+body.board[data-view="panel"] .top {
+  grid-template-columns: 4fr 5fr 3fr;
+}
+body.board[data-view="selection"] .top {
+  grid-template-columns: 5fr 4fr 3fr;
+}
+body.board[data-view="game"] .top,
+body.board.searching[data-view="lobby"] .top {
+  grid-template-columns: 4fr 8fr;
+}

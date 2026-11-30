@@ -84,7 +84,7 @@ pub struct Friend {
     /// Son champion en partie ou en sélection (0 sinon).
     pub champion_id: i64,
     pub champion: String,
-    /// File de la partie (numéro du client, voir QUEUES dans main.js) ; -1 si inconnue.
+    /// File de la partie (numéro du client, voir QUEUES dans src/js/common.js) ; -1 si inconnue.
     pub queue_id: i64,
     /// Mode de jeu (« CLASSIC », « ARAM », « TFT »…).
     pub mode: String,

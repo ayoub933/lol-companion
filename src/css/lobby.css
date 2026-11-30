@@ -1,0 +1,485 @@
+/* Illustrations (salon, sélection, partie) et salon. */
+
+/* ---------- Illustrations (salon, sélection, partie) ---------- */
+
+.card.hero {
+  padding: 0;
+  overflow: hidden;
+  background: var(--panel-2);
+}
+.art,
+.half {
+  position: absolute;
+  overflow: hidden;
+}
+.art {
+  inset: 0;
+}
+.art img,
+.half img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+.fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 62%;
+  background: linear-gradient(0deg, #111014 8%, rgba(17, 16, 20, 0));
+  pointer-events: none;
+}
+
+/* ---------- Salon ---------- */
+
+/* Hauteur selon la largeur de la colonne (cqw : centième de sa largeur) ; sur le tableau de bord, selon la hauteur
+   de la fenêtre (--vh), pour que les blocs dessous tiennent même dans une fenêtre plus large que 16:9. */
+.hero.player {
+  height: clamp(190px, 50cqw, 250px);
+}
+body.board .hero.player {
+  height: clamp(190px, calc(var(--vh) * 0.286), 320px);
+}
+.hero-name {
+  position: absolute;
+  left: 0;
+  bottom: 14px;
+  max-width: 70%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.name-box {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0;
+  padding: 4px 26px 0 14px;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 46px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+.name-box.mid {
+  font-size: 38px;
+}
+.name-box.long {
+  font-size: 29px;
+}
+.tag-box {
+  padding: 3px 20px 3px 14px;
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.hero-rank {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+.hero-rank .tier {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: -6px -4px -8px 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 25px;
+  line-height: 1;
+}
+.hero-rank .division {
+  font-size: 32px;
+}
+.hero-rank .lp {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 17px;
+  color: var(--accent-light);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.figure {
+  position: relative;
+  min-width: 0;
+  padding: 0 10px;
+}
+.figure:first-child {
+  padding-left: 0;
+}
+.figure + .figure::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: 2px;
+  background: var(--line);
+  transform: skewX(-12deg);
+}
+.figure .num {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 36px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.figure .num small {
+  font-size: 20px;
+}
+/* Rang flexible : son emblème et sa division, à la hauteur des chiffres. */
+#flex-tier {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#flex-tier .division {
+  font-size: 28px;
+}
+#flex-tier .tier-name {
+  font-size: 21px;
+}
+.figure .sub {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.form-strip {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 30px;
+  padding: 0 4px;
+}
+.form-strip span {
+  flex: 1;
+  height: 30px;
+  background: var(--victory);
+  transform: skewX(-12deg);
+}
+.form-strip span.l {
+  box-sizing: border-box;
+  height: 14px;
+  background: none;
+  border: 2px solid var(--defeat);
+}
+.form-legend {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.moment {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.mcard {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px;
+  background: var(--panel);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+}
+.mcard .icon {
+  width: 34px;
+  height: 34px;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+.mcard .mname {
+  margin-top: 4px;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 21px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mcard .games {
+  font-size: 12px;
+  color: var(--muted);
+}
+.mcard .rec {
+  margin-top: auto;
+  padding-top: 6px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1;
+}
+/* Classement d'OP.GG : tier (couleur du meilleur au moins bon), poste, victoires, places gagnées ou perdues
+   depuis le patch précédent. */
+.mmeta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-2);
+  cursor: default;
+}
+.opgg-tier {
+  padding: 0 5px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--bg);
+  background: var(--opgg-tier, var(--muted));
+}
+.opgg-tier.t1 { --opgg-tier: #ffb83d; }
+.opgg-tier.t2 { --opgg-tier: var(--victory); }
+.opgg-tier.t3 { --opgg-tier: var(--accent-light); }
+.opgg-tier.t4 { --opgg-tier: var(--muted); }
+.opgg-tier.t5 { --opgg-tier: var(--defeat); }
+.mmeta .mpos {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.mmeta .mwr {
+  font-weight: 600;
+}
+.trend {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 13px;
+}
+.trend.up { color: var(--victory); }
+.trend.down { color: var(--defeat); }
+.trend.same { color: var(--faint); }
+
+/* Tableau de bord : les trois cartes remplissent leur bloc (jusqu'à une certaine hauteur), le bilan en bas. */
+body.board .moment {
+  flex: 1;
+  align-items: start;
+}
+body.board .mcard {
+  height: 100%;
+  max-height: 190px;
+  box-sizing: border-box;
+}
+
+/* Historique : le dernier match en grand, avec un liseré de la couleur du résultat sur la gauche. */
+.last {
+  position: relative;
+  flex: none;
+  padding-left: 5px;
+  background: var(--panel);
+}
+.last::before,
+.hrow::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--victory);
+}
+.last.lost::before,
+.hrow.lost::before {
+  background: var(--defeat);
+}
+.last.neutral::before {
+  background: var(--faint);
+}
+.last-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.last-lp {
+  display: flex;
+  margin-right: auto;
+}
+.last-lp:empty,
+#match-lp:empty {
+  display: none;
+}
+.result {
+  flex: none;
+  padding: 5px 26px 3px 12px;
+  background: var(--victory);
+  color: var(--bg);
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 23px;
+  line-height: 1;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 0 100%);
+}
+.result.lost {
+  background: var(--defeat);
+}
+.result.neutral {
+  background: var(--chip);
+  color: var(--text);
+}
+.last-meta {
+  padding-right: 12px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  text-align: right;
+}
+.last-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px 10px;
+}
+.versus-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+}
+.versus-line .champ {
+  font-size: 25px;
+  line-height: 1;
+}
+.versus-line .vs {
+  font-size: 13px;
+  color: var(--muted);
+}
+.versus-line .lane-name {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.versus-line .muted {
+  font-family: var(--body);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 13px;
+}
+.last .cell {
+  background: var(--card);
+}
+/* Pied de la carte, sur une ligne : le bilan (point fort, à travailler), puis quand. */
+.last-foot {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.last-review {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--text-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.last-review:empty {
+  display: none;
+}
+.lr-part + .lr-part {
+  margin-left: 14px;
+}
+.last-foot #last-when {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.last-review:empty + #last-when {
+  margin-left: 0;
+}
+.lr-label {
+  margin-right: 6px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#history-rows {
+  gap: 3px;
+}
+/* Fenêtre plus haute que la standard : les lignes de l'historique s'espacent un peu pour remplir le bloc. */
+body.board #history-rows {
+  flex: 1;
+}
+body.board .hrow {
+  flex: 1 1 auto;
+  max-height: 56px;
+}
+/* Une ligne par partie, teintée de la couleur du résultat. */
+.hrow {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 62px 56px 46px 62px;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 10px 4px 13px;
+  background: linear-gradient(90deg, var(--victory-tint), transparent 55%) var(--panel);
+}
+.hrow.lost {
+  background: linear-gradient(90deg, var(--defeat-tint), transparent 55%) var(--panel);
+}
+/* Une partie s'ouvre en détail d'un clic ; celle qui est ouverte reste encadrée. */
+.hrow[data-game],
+.last[data-game] {
+  cursor: pointer;
+}
+.hrow[data-game]:hover,
+.last[data-game]:hover {
+  filter: brightness(1.15);
+}
+.hrow.open,
+.last.open {
+  outline: 2px solid var(--accent-light);
+  outline-offset: -2px;
+}

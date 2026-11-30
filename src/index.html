@@ -3,9 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="styles.css" />
+    <!-- Styles par écran, dans cet ordre (la cascade en dépend). -->
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/search.css" />
+    <link rel="stylesheet" href="css/settings.css" />
+    <link rel="stylesheet" href="css/lobby.css" />
+    <link rel="stylesheet" href="css/match.css" />
+    <link rel="stylesheet" href="css/select.css" />
+    <link rel="stylesheet" href="css/game.css" />
+    <link rel="stylesheet" href="css/champion.css" />
+    <link rel="stylesheet" href="css/ctrlx.css" />
+    <link rel="stylesheet" href="css/role.css" />
     <title>LoL Companion</title>
-    <script type="module" src="/main.js" defer></script>
+    <!-- Scripts par écran, dans cet ordre : main.js (démarrage) en dernier. -->
+    <script src="js/common.js" defer></script>
+    <script src="js/lobby.js" defer></script>
+    <script src="js/match.js" defer></script>
+    <script src="js/select.js" defer></script>
+    <script src="js/game.js" defer></script>
+    <script src="js/ctrlx.js" defer></script>
+    <script src="js/search.js" defer></script>
+    <script src="js/role.js" defer></script>
+    <script src="js/champion.js" defer></script>
+    <script src="js/settings.js" defer></script>
+    <script src="js/main.js" defer></script>
   </head>
 
   <body>
@@ -14,8 +35,8 @@
         <span class="logo">LOLC</span>
         <span class="brand-name">LOL COMPANION</span>
       </div>
-      <!-- Recherche d'un joueur : son salon à la place du tien (main.js, searchPlayer) ; ou d'un champion : sa page
-           (main.js, openChampion). -->
+      <!-- Recherche d'un joueur : son salon à la place du tien (js/search.js, searchPlayer) ; ou d'un champion : sa page
+           (js/champion.js, openChampion). -->
       <div class="search-zone">
         <button type="button" class="search-back" id="search-back" hidden>
           <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5" /></svg><span id="search-back-text">MON PROFIL</span>
@@ -26,11 +47,11 @@
           <select id="search-region" aria-label="Région du joueur"></select>
         </form>
         <!-- Tes amis (liste du client), d'un clic sur la barre : ceux qui jouent d'abord ; en tapant, les champions
-             dont le nom commence par le texte au-dessus (main.js, openFriends()). -->
+             dont le nom commence par le texte au-dessus (js/search.js, openFriends()). -->
         <div class="friends" id="friends" hidden></div>
         <span class="search-msg" id="search-msg" role="status" hidden></span>
-        <!-- Les 5 postes, au salon et en sélection : à côté de la recherche (icônes dans src/roles, main.js
-             setupRoles). Pour l'instant sans action. -->
+        <!-- Les 5 postes, au salon et en sélection : à côté de la recherche (icônes dans src/roles, js/role.js,
+             setupRoles) : un clic ouvre la page du poste. -->
         <div class="roles" role="group" aria-label="Postes">
           <button type="button" class="role-btn" data-role="top" data-icon="top" aria-pressed="false" title="Top" aria-label="Top"><i aria-hidden="true"></i></button>
           <button type="button" class="role-btn" data-role="jungle" data-icon="jungle" aria-pressed="false" title="Jungle" aria-label="Jungle"><i aria-hidden="true"></i></button>
@@ -140,8 +161,8 @@
       <p class="empty-msg" id="match-status" hidden></p>
     </section>
 
-    <!-- Tableau de bord : des blocs encadrés, en colonnes alignées en haut et en bas (main.js, layout()).
-         Fenêtre étroite : une seule colonne, les blocs dans l'ordre de styles.css. -->
+    <!-- Tableau de bord : des blocs encadrés, en colonnes alignées en haut et en bas (js/main.js, layout()).
+         Fenêtre étroite : une seule colonne, les blocs dans l'ordre de css/base.css. -->
     <main id="main">
       <div class="col" id="col-a">
         <!-- Salon -->
@@ -206,7 +227,7 @@
           </div>
         </section>
 
-        <!-- Pendant les bans (main.js, renderBans()). -->
+        <!-- Pendant les bans (js/select.js, renderBans()). -->
         <section class="card" id="bans" hidden>
           <h2><span class="mark" aria-hidden="true"></span>BANS CONSEILLÉS<span class="aside">OP.GG</span></h2>
           <div class="ban-list" id="ban-list"></div>
@@ -220,7 +241,7 @@
             <!-- Avant de verrouiller : passer de tes meilleurs choix au duel du champion survolé, et inversement. -->
             <button type="button" class="best-toggle" id="best-toggle" hidden></button>
           </h2>
-          <!-- Tes meilleurs choix (main.js, renderBest()). -->
+          <!-- Tes meilleurs choix (js/select.js, renderBest()). -->
           <div class="best" id="best" hidden></div>
           <div class="duel-rates" id="duel-rates">
             <span class="rate me" id="rate-me"></span>
@@ -266,14 +287,14 @@
           </div>
         </section>
 
-        <!-- Ton build en détail : plus que le panneau posé sur le jeu (main.js, renderGameBuild()). -->
+        <!-- Ton build en détail : plus que le panneau posé sur le jeu (js/game.js, renderGameBuild()). -->
         <section class="card" id="game-build" hidden>
           <h2><span class="mark" aria-hidden="true"></span>TON BUILD<span class="aside" id="gb-aside"></span></h2>
           <div class="gb" id="gb-body"></div>
           <p class="empty-msg" id="gb-empty" hidden>Pas de build pour cette partie : mode sans postes, ou OP.GG sans réponse.</p>
         </section>
 
-        <!-- Page d'un champion, cherché par son nom (main.js, renderChampion()) : comme sur DPM, d'après OP.GG. -->
+        <!-- Page d'un champion, cherché par son nom (js/champion.js, renderChampion()) : comme sur DPM, d'après OP.GG. -->
         <section class="card hero champ" id="champ-hero" hidden aria-label="Champion">
           <div class="art" aria-hidden="true">
             <span class="stripe blue-1"></span>
@@ -339,7 +360,7 @@
             <div class="pcol" id="pick-allies"></div>
             <div class="pcol" id="pick-enemies"></div>
           </div>
-          <!-- Dégâts des deux équipes (main.js, renderDamage()). -->
+          <!-- Dégâts des deux équipes (js/select.js, renderDamage()). -->
           <div class="damage" id="picks-damage" hidden></div>
         </section>
 
@@ -384,7 +405,7 @@
 
       <div class="col" id="col-c">
         <!-- Salon -->
-        <!-- Courbe de tes LP en solo/duo (main.js, renderLp()). -->
+        <!-- Courbe de tes LP en solo/duo (js/lobby.js, renderLp()). -->
         <section class="card" id="lp" hidden>
           <h2><span class="mark" aria-hidden="true"></span>TES LP<span class="aside">solo/duo · parties suivies par l'app</span></h2>
           <div class="lp-body" id="lp-body">
@@ -403,7 +424,7 @@
         <!-- Sélection des champions -->
         <section class="card runes" id="runes" hidden aria-label="Runes">
           <h2 class="span"><span class="mark" aria-hidden="true"></span>RUNES</h2>
-          <!-- Kayn : sa forme décide de ses runes et de son build (main.js, renderRunes()). -->
+          <!-- Kayn : sa forme décide de ses runes et de son build (js/select.js, renderRunes()). -->
           <div class="forms span" id="forms" hidden>
             <span class="kicker">FORME</span>
             <button class="form-btn red" type="button" data-form="red">ROUGE</button>
@@ -417,7 +438,7 @@
           <span class="rate me" id="runes-rate"></span>
           <span class="trees" id="runes-trees"></span>
           <span class="muted small right" id="runes-games"></span>
-          <!-- Pages proposées pour le duel, leur % de victoires à droite ; un clic en change (main.js, renderPages()). -->
+          <!-- Pages proposées pour le duel, leur % de victoires à droite ; un clic en change (js/select.js, renderPages()). -->
           <div class="rune-pages span" id="rune-pages" hidden></div>
           <span class="muted small span" id="rune-pages-note" hidden></span>
           <span class="applied span" id="runes-applied"></span>
@@ -443,7 +464,7 @@
         </section>
       </div>
       <!-- L'app par-dessus le jeu (Ctrl+X) : les 10 joueurs en cartes, ton équipe en haut, et ton build à droite
-           (main.js, renderPanel()). -->
+           (js/ctrlx.js, renderPanel()). -->
       <!-- Page d'un poste (bouton à côté de la recherche) : sa tier list d'OP.GG (ou son tableau) à gauche, tes
            stats à ce poste, le patch et les champions à surveiller à droite. -->
       <section class="role-page" id="role-page" hidden aria-label="Page du poste">

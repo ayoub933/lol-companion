@@ -29,6 +29,14 @@ Une autre session Claude (dans le cloud) travaille aussi sur ce dépôt : toujou
 Seulement quand on dit « publie » (ou `/publie`) : suivre le skill `publie` (`.claude/skills/publie/SKILL.md`).
 Pour toute fonction qui lit OP.GG : le skill `opgg` résume ses outils, ses champs et ses pièges.
 
+## Organisation du code
+
+- Rust : `src-tauri/src/lol/` est rangé par fonction (voir la carte en tête de `lol/mod.rs`) ; ce qui ne sert
+  qu'à un fichier y reste privé, le reste est `pub(super)`.
+- Interface : un fichier par écran dans `src/js/` et `src/css/`. Les scripts sont classiques (pas de modules) et
+  partagent la portée globale : ils ne font que déclarer, tout ce qui s'exécute au chargement est dans
+  `js/main.js` (chargé en dernier). L'ordre des feuilles de style dans `index.html` compte (cascade).
+
 ## Contraintes
 
 - Garder la RAM, le processeur et le GPU bas : rien qui tourne en continu sans raison, peser le pour et le

@@ -592,7 +592,7 @@ fn rank_of(stats: &Value) -> lol::Rank {
     }
 }
 
-/// File de la partie, avec les numéros du client (voir QUEUES dans main.js) ; -1 si inconnue.
+/// File de la partie, avec les numéros du client (voir QUEUES dans src/js/common.js) ; -1 si inconnue.
 fn queue_of(game_type: &str) -> i64 {
     match game_type {
         "SOLORANKED" => 420,

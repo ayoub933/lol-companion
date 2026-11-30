@@ -1,0 +1,872 @@
+/* En partie, et les builds (partie et sélection). */
+
+/* ---------- En partie ---------- */
+
+.score-card {
+  align-items: center;
+  gap: 8px;
+}
+.score-teams {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+}
+/* Deux bandes, kills puis or en objets ; au milieu, l'horloge et l'écart d'or, de la même largeur. */
+.score-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  row-gap: 6px;
+}
+.kills,
+.worth {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+}
+.kills {
+  height: 58px;
+  font-size: 48px;
+}
+.worth {
+  height: 50px;
+  font-size: 30px;
+}
+/* Petit nom de la bande, côté extérieur. */
+.score-grid .tag {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  opacity: 0.8;
+}
+.kills.us,
+.worth.us {
+  padding: 0 18px 0 22px;
+  clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%);
+}
+.kills.them,
+.worth.them {
+  padding: 0 22px 0 18px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+}
+.kills.us {
+  background: var(--accent);
+  color: #fff;
+}
+.kills.them {
+  background: var(--enemy);
+  color: var(--bg);
+}
+/* L'or en objets sur fond sombre : la case de l'écart, au milieu, ressort. */
+.worth.us {
+  background: var(--ally-bg);
+  color: var(--accent-light);
+}
+.worth.them {
+  background: var(--enemy-bg);
+  color: var(--enemy-text);
+}
+.clock,
+.gold-gap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  font-family: var(--display);
+  font-weight: 800;
+}
+.clock {
+  height: 58px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 27px;
+}
+.gold-gap {
+  height: 50px;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--panel);
+  color: var(--text-2);
+}
+.gold-gap .tag {
+  font-size: 10px;
+}
+.gold-gap .v {
+  font-style: italic;
+  font-size: 34px;
+  line-height: 1;
+}
+/* Couleur de l'équipe devant : bleu (la tienne) ou orange (en face) ; gris à égalité. */
+.gold-gap.pos,
+.lane.pos {
+  background: var(--accent);
+  color: #fff;
+}
+.gold-gap.neg,
+.lane.neg {
+  background: var(--enemy);
+  color: var(--bg);
+}
+
+.loading {
+  gap: 4px;
+}
+body.board .loading {
+  justify-content: center;
+}
+.loading-title {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1;
+}
+
+/* Toi : l'illustration de ton skin, puis tes chiffres. */
+.card.me {
+  padding: 0 0 12px;
+  overflow: hidden;
+}
+.me-hero {
+  position: relative;
+  flex: none;
+  height: clamp(170px, 50cqw, 300px);
+  background: var(--panel-2);
+}
+body.board .me-hero {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 170px;
+}
+.me-hero .art img {
+  object-position: 50% 30%;
+}
+.me-hero .who {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+.me-hero h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 48px;
+  line-height: 0.95;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card.me .cells {
+  margin: 0 12px;
+}
+/* En partie : ton build prend la hauteur de ce qu'il montre, ta carte le reste (son illustration s'agrandit). */
+body.board[data-view="game"] #me-card:not([hidden]) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+body.board[data-view="game"] #game-build.grow {
+  flex: 0 1 auto;
+}
+body.board[data-view="game"] .me-hero {
+  min-height: 150px;
+}
+
+/* Ton build en détail (en partie), sous ta carte. */
+.gb {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.gb-k {
+  color: var(--muted);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+.gb-next,
+.gb-row,
+.gb-half {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.gb-next-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gb-next-icons,
+.gb-parts,
+.gb-icons {
+  flex: none;
+  display: flex;
+  gap: 5px;
+}
+.gb-next-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gb-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text);
+  font-weight: 600;
+}
+.gb-name span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gb-price {
+  flex: none;
+  color: #f0c75e;
+}
+.gb-gold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.gb-gold .bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--chip);
+  overflow: hidden;
+}
+.gb-gold .fill {
+  display: block;
+  height: 100%;
+  background: #f0c75e;
+}
+.gb-gold.ready .text {
+  color: var(--victory);
+}
+.gb-icon {
+  position: relative;
+  flex: none;
+  display: block;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--panel-2);
+}
+.gb-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.gb-icon.big {
+  width: 40px;
+  height: 40px;
+}
+.gb-icon.step {
+  width: 32px;
+  height: 32px;
+}
+/* Autre choix possible : plus petit et un peu effacé. */
+.gb-icon.alt {
+  width: 22px;
+  height: 22px;
+  opacity: 0.75;
+}
+.gb-icon.part {
+  width: 26px;
+  height: 26px;
+}
+.gb-icon.set {
+  width: 24px;
+  height: 24px;
+}
+/* Sets d'objets du duel (écran de l'app) : côte à côte, leur % et leurs parties dessous ; celui de l'ordre des
+   achats en bleu. */
+.gb-sets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.gb-set {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 4px 4px;
+  border-top: 2px solid transparent;
+  background: var(--panel);
+}
+.gb-set.on {
+  border-top-color: var(--accent);
+  background: var(--ally-bg);
+}
+.gb-set-icons {
+  display: flex;
+  gap: 3px;
+}
+.gb-set-rate {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.gb-set.on .gb-set-rate {
+  color: var(--accent-light);
+}
+.gb-set-rate small {
+  font-size: 11px;
+}
+.gb-set-games {
+  font-family: var(--body);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+/* Build de la sélection. */
+.gb-icon.mid {
+  width: 28px;
+  height: 28px;
+}
+/* Objet que tu as, étape faite : grisés ; l'objet que tu as porte une coche. */
+.gb-icon.owned img,
+.gb-step.done img {
+  filter: grayscale(1) brightness(0.45);
+}
+.gb-icon.owned::after {
+  content: "✓";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #7dffb0;
+  font: 700 16px / 1 var(--body);
+  text-shadow: 0 0 3px #000;
+}
+.gb-icon .count,
+.gb-icon .tag {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 0 3px;
+  border-top-left-radius: 3px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #f2f2f2;
+  font-size: 10px;
+  line-height: 1.2;
+}
+.gb-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.gb-step {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 5px;
+}
+/* Touche d'un sort ou d'une compétence (D, F, Q…). */
+.gb-icon .tag {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 11px;
+}
+/* Build de la sélection : une ligne d'icônes, la flèche ou la barre entre elles. */
+.bicons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.bsep {
+  color: var(--faint);
+  font-size: 13px;
+}
+
+/* Prochaine étape : cerclée d'or, comme sur le jeu. */
+.gb-step.next {
+  box-shadow: 0 0 0 2px #ffcf4a;
+}
+.gb-arrow {
+  color: var(--faint);
+  font-size: 16px;
+}
+/* La suite, les objets contre eux et la montée, côte à côte ; la montée prend juste sa place. */
+.gb-halves {
+  display: flex;
+  gap: 10px;
+}
+.gb-halves .gb-half {
+  flex: 1 1 0;
+}
+.gb-halves .gb-climb {
+  flex: none;
+}
+/* Sous l'icône : % de victoires OP.GG (la suite), ou pourquoi l'objet (contre eux). */
+.gb-under {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.gb-note {
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.gb-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.gb-skills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.gb-skills .key {
+  width: 22px;
+  height: 22px;
+  font-size: 13px;
+}
+.gb-skills .gb-icon {
+  width: 24px;
+  height: 24px;
+}
+/* Conseil d'OP.GG contre ton adversaire : 2 lignes au plus (en entier au survol). */
+.gb-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gb-tip p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Face-à-face : en tableau de bord, les cinq couloirs se partagent la hauteur du bloc. */
+.fo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+body.board .fo {
+  flex: 1;
+  min-height: 0;
+}
+body.board .forow {
+  flex: 1;
+}
+.forow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr);
+  gap: 4px;
+}
+/* Fenêtre étroite : un peu moins de place pour l'écart, et l'or des équipes sans son nom (il ne tient pas). */
+body:not(.board) .forow:not(.nolane) {
+  grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr);
+}
+body:not(.board) .worth .tag {
+  display: none;
+}
+.forow.nolane {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.fcell {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 16px 7px 9px;
+  background: var(--ally-bg);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+.fcell.enemy {
+  flex-direction: row-reverse;
+  padding: 7px 9px 7px 16px;
+  background: var(--enemy-bg);
+  text-align: right;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
+}
+.fcell.me {
+  background: var(--accent);
+  color: #fff;
+}
+.fcell.opp {
+  background: var(--enemy);
+  color: var(--bg);
+}
+.fcell.empty {
+  opacity: 0.55;
+}
+.fcell .icon {
+  width: 34px;
+  height: 34px;
+}
+.fcell .txt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.fcell.enemy .txt {
+  align-items: flex-end;
+}
+.fname {
+  max-width: 100%;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fhead {
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.fcell.enemy .fhead {
+  flex-direction: row-reverse;
+}
+/* Maillon des joueurs venus ensemble (duo, groupe) : pastille ronde, brillante (dégradé et halo), une couleur par
+   groupe. Le liseré sombre la détache aussi des cases bleue (toi) et orange (ton adversaire). */
+.link {
+  --light: #fff4c7;
+  --main: #ffc62e;
+  --dark: #b67c0e;
+  --ink: #2b1a00;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  /* Plus haute que le nom (21 px) sans agrandir la case : elle déborde un peu au-dessus et en dessous. */
+  margin: -3px 0;
+  border-radius: 50%;
+  color: var(--ink);
+  background: linear-gradient(155deg, var(--light), var(--main) 48%, var(--dark));
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 11px 2px var(--main);
+}
+.link.g2 {
+  --light: #f3e6ff;
+  --main: #b88aff;
+  --dark: #7444d0;
+  --ink: #1e0840;
+}
+.link.g3 {
+  --light: #d8fffa;
+  --main: #3ce2d0;
+  --dark: #10978a;
+  --ink: #03302b;
+}
+.link.g4 {
+  --light: #ffe2f1;
+  --main: #ff7cc0;
+  --dark: #c43f80;
+  --ink: #3e0925;
+}
+.link svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+/* Joueur déjà croisé dans une de tes 3 dernières parties : pastille carrée argentée, pour ne pas la confondre avec
+   le maillon des groupes. */
+.met {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  margin: -2px 0;
+  border-radius: 7px;
+  color: #16171c;
+  background: linear-gradient(155deg, #ffffff, #d3d7e1 48%, #8a909e);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 9px 1px rgba(226, 232, 248, 0.6);
+}
+.met svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Smurf probable : hexagone rouge avec un masque, une forme à part (ni ronde comme les groupes, ni carrée comme
+   les joueurs déjà croisés). Le liseré sombre et le halo la détachent des cases bleue et orange. */
+.smurf {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  margin: -3px 0;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 6px rgba(255, 64, 88, 0.85));
+}
+.smurf svg {
+  width: 27px;
+  height: 27px;
+}
+.smurf .hex {
+  fill: #ff4058;
+  stroke: #8f0f22;
+  stroke-width: 1.2;
+}
+.smurf .mask {
+  fill: #2a0309;
+}
+.smurf .eye {
+  fill: #ff4058;
+}
+/* OTP (il joue surtout ce champion) : pastille « OTP » vert vif, en texte pour qu'elle se lise d'un coup d'œil. */
+.otp {
+  flex: none;
+  padding: 2px 6px 1px;
+  margin: -2px 0;
+  border-radius: 4px;
+  background: linear-gradient(155deg, #e9ffcf, #9be35a 55%, #5ca52a);
+  color: #12300a;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  line-height: 1.3;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 8px 1px rgba(155, 227, 90, 0.6);
+}
+.fcell .line {
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.fcell .rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.fcell.enemy .rank {
+  flex-direction: row-reverse;
+}
+.fcell .rank .tier-name {
+  font-style: normal;
+  font-weight: 600;
+}
+/* Ligne du rang, suivie de la fiche rapide : série en cours (pastille verte ou rouge) et parties sur son champion. */
+.fcell .rank-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.fcell.enemy .rank-row {
+  flex-direction: row-reverse;
+}
+.fcell .recent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.3;
+}
+.fcell.enemy .recent {
+  flex-direction: row-reverse;
+}
+.streak {
+  padding: 0 5px;
+  border-radius: 3px;
+  font-weight: 700;
+}
+.streak.win {
+  background: var(--victory-tint);
+  color: var(--victory);
+}
+.streak.loss {
+  background: var(--defeat-tint);
+  color: var(--defeat);
+}
+.fcell.me .line,
+.fcell.me .rank,
+.fcell.me .recent {
+  color: #fff;
+}
+.fcell.opp .line,
+.fcell.opp .rank,
+.fcell.opp .recent {
+  color: var(--bg);
+}
+/* Sur ta case (bleue) et celle de ton adversaire (orange) : pastilles pleines, lisibles sur la couleur. */
+.fcell.me .streak,
+.fcell.opp .streak {
+  background: var(--bg);
+}
+/* Case du milieu : le couloir et son écart d'or, à la couleur du joueur devant (règles avec .gold-gap). */
+.lane {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: var(--panel);
+  color: var(--text-2);
+}
+.lane .k {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  opacity: 0.8;
+}
+.lane .v {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1;
+}
+.footnote {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Courbe de tes LP : la ligne et sa trace légère en bleu clair, un point par partie (vert-bleu : victoire,
+   rouge-rose : défaite) cerclé de la couleur du cadre ; grille et repères de division discrets. */
+.lp-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.lp-net {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1;
+}
+.lp-net small {
+  font-size: 16px;
+}
+.lp-chart {
+  position: relative;
+}
+.lp-chart svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.lp-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.lp-tick {
+  fill: var(--muted);
+  font-family: var(--body);
+  font-size: 11px;
+  font-weight: 600;
+}
+.lp-area {
+  fill: var(--accent-light);
+  fill-opacity: 0.1;
+}
+.lp-line {
+  fill: none;
+  stroke: var(--accent-light);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lp-dot {
+  stroke: var(--card);
+  stroke-width: 2;
+}
+.lp-dot.win {
+  fill: var(--victory);
+}
+.lp-dot.loss {
+  fill: var(--defeat);
+}
+.lp-dot.start {
+  fill: var(--faint);
+}
+.lp-cross {
+  stroke: var(--text-2);
+  stroke-width: 1;
+}
+.lp-hit {
+  fill: transparent;
+}
+.lp-tip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lp-tip strong {
+  font-family: var(--display);
+  font-size: 16px;
+  color: var(--text);
+}

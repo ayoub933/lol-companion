@@ -689,8 +689,15 @@ Quand une partie est trouvée, une notification Windows le signale. L'app n'acce
   l'interface quand l'état change.
 - `src-tauri/src/overlay.rs` : fenêtres posées sur le jeu (panneau des objets, écarts d'or), touche Tab, et
   l'app par-dessus le jeu avec Ctrl+X.
-- `src/` : l'interface (`index.html`, `main.js`, `styles.css`) et les fenêtres en jeu (`overlay.html`
-  pour le panneau, `gold.html` pour les écarts d'or).
+- `src/` : l'interface, `index.html`, avec un fichier par écran dans `js/` et dans `css/` (même nom des deux
+  côtés, chargés dans l'ordre de `index.html`), et les fenêtres en jeu (`overlay.html` pour le panneau,
+  `gold.html` pour les écarts d'or) :
+  - `js/common.js` et `css/base.css` : ce qui sert partout (images du client, mise en forme, polices, blocs, en-tête) ;
+  - `lobby` : salon ; `match` : détail d'une partie et son bilan ;
+  - `select` : sélection des champions ; `game` : en partie ; `ctrlx` : l'app par-dessus le jeu (Ctrl+X) ;
+  - `search` : barre de recherche, amis et champions proposés ; `role` : page d'un poste ; `champion` : page
+    d'un champion ; `settings` : réglages ;
+  - `js/main.js` : l'écran à afficher selon l'état (`render`), la taille de la fenêtre et le démarrage.
 - `src/fonts/` : les polices Barlow et Barlow Condensed de l'interface (licence SIL OFL 1.1, `OFL.txt`).
 - `src/roles/` : les icônes des 5 postes (boutons à côté de la recherche).
 - `.github/workflows/release.yml` : construction de l'installateur sur GitHub.

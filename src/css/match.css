@@ -1,0 +1,806 @@
+/* Détail d'une partie et son bilan. */
+
+/* ---------- Détail d'une partie (salon) ----------
+   Par-dessus le tableau de bord, sous la barre du haut ; il se déroule de haut en bas.
+   Les deux équipes côte à côte (l'une sous l'autre si la fenêtre est trop étroite). */
+.match {
+  position: fixed;
+  top: 54px;
+  left: 12px;
+  right: 12px;
+  z-index: 15;
+  max-height: calc(var(--vh, 720px) - 66px);
+  overflow: auto;
+  gap: 12px;
+  box-shadow: 0 18px 54px rgba(0, 0, 0, 0.7);
+  container-type: inline-size;
+}
+.match.unroll {
+  animation: unroll 0.28s ease-out;
+}
+@keyframes unroll {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .match.unroll {
+    animation: none;
+  }
+}
+.match-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.match-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 25px;
+  line-height: 1;
+}
+.match-title .ally {
+  color: var(--accent-light);
+}
+.match-title .enemy {
+  color: var(--enemy-text);
+}
+.match-title small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.match-meta {
+  margin-left: auto;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+/* Fermer le détail : un bouton rouge bien visible, avec sa croix. */
+.close-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 15px 6px 16px;
+  border: none;
+  background: #e5383b;
+  color: #fff;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  cursor: pointer;
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+.close-btn:hover,
+.close-btn:focus-visible {
+  background: #ff4d50;
+}
+.close-btn:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.close-btn svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.match-teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+@container (max-width: 1000px) {
+  .match-teams {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Bilan de la partie : points forts et à travailler, stats comparées, les deux équipes (côte à côte, l'un sous
+   l'autre si la fenêtre est trop étroite). */
+.match-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+@container (max-width: 1000px) {
+  .match-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.rv-box {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 8px 9px;
+  background: var(--panel-2);
+}
+.rv-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 2px 2px;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-2);
+}
+.rv-label {
+  padding: 3px 2px 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.rv-label.good,
+.lr-part.good .lr-label {
+  color: var(--victory);
+}
+.rv-label.bad,
+.lr-part.bad .lr-label {
+  color: var(--enemy-text);
+}
+.rv-points {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Un point : un trait de sa couleur à gauche, le constat puis son repère. */
+.rv-points li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding: 3px 8px 3px 7px;
+  background: var(--panel);
+  border-left: 3px solid var(--victory);
+  font-size: 13px;
+}
+.rv-points li.bad {
+  border-left-color: var(--enemy);
+}
+.rv-text {
+  font-weight: 600;
+  color: var(--text);
+}
+.rv-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+.rv-even {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+/* Stats : le libellé, puis toi, ta moyenne au poste et ton adversaire direct ; une ligne sur deux teintée. */
+.rv-table {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.rv-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 58px);
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  padding: 1px 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.rv-table.cols-2 .rv-row {
+  grid-template-columns: minmax(0, 1fr) 58px;
+}
+.rv-table.cols-3 .rv-row {
+  grid-template-columns: minmax(0, 1fr) repeat(2, 58px);
+}
+.rv-row:nth-child(even) {
+  background: var(--panel);
+}
+.rv-row > span:not(:first-child) {
+  text-align: right;
+}
+.rv-cols {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+}
+.rv-cols span {
+  display: flex;
+  justify-content: flex-end;
+}
+.rv-cols .icon {
+  width: 20px;
+  height: 20px;
+}
+.rv-key {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.rv-me {
+  font-weight: 700;
+  color: var(--text);
+}
+.rv-me.better {
+  color: var(--victory);
+}
+.rv-me.worse {
+  color: var(--enemy-text);
+}
+.rv-avg,
+.rv-row .rv-them {
+  color: var(--text-2);
+}
+/* Les deux équipes : leurs chiffres de part et d'autre d'une barre partagée (bleu : la sienne, orange : en face). */
+.rv-sides {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.rv-sides .us {
+  color: var(--accent-light);
+}
+.rv-sides .them {
+  color: var(--enemy-text);
+}
+.rv-teams {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.rv-team-row {
+  display: grid;
+  grid-template-columns: 60px 42px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+  padding: 1px 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.rv-team-row:nth-child(even) {
+  background: var(--panel);
+}
+.rv-us {
+  text-align: right;
+  font-weight: 700;
+  color: var(--accent-light);
+}
+.rv-team-row .rv-them {
+  font-weight: 700;
+  color: var(--enemy-text);
+}
+.rv-split {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+.rv-split span {
+  min-width: 0;
+  flex-basis: 0;
+}
+.rv-split .us {
+  background: var(--accent);
+  border-radius: 4px 0 0 4px;
+}
+.rv-split .them {
+  background: var(--enemy);
+  border-radius: 0 4px 4px 0;
+}
+/* Une équipe : un trait de sa couleur en haut, son résultat, puis ses 5 joueurs. */
+.mteam {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 6px;
+  background: var(--panel-2);
+  border-top: 3px solid var(--accent);
+}
+.mteam.them {
+  border-top-color: var(--enemy);
+}
+.mteam-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 2px 4px;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+}
+.mteam-head .side {
+  font-size: 18px;
+  color: var(--accent-light);
+}
+.mteam.them .mteam-head .side {
+  color: var(--enemy-text);
+}
+.mteam-head .res {
+  font-size: 15px;
+}
+.mteam-head .res.win {
+  color: var(--victory);
+}
+.mteam-head .res.loss {
+  color: var(--defeat);
+}
+.mteam-head .tot {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--muted);
+}
+/* Colonnes : joueur, KDA, dégâts, or, CS, balises, objets. */
+.mrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 54px 62px 40px 42px 40px 78px;
+  gap: 5px;
+  align-items: center;
+  padding: 4px 5px;
+  background: var(--panel);
+}
+.mrow.labels {
+  padding-top: 0;
+  padding-bottom: 0;
+  background: none;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+}
+/* Toi : ta ligne aux couleurs de ton équipe. */
+.mrow.me {
+  background: linear-gradient(90deg, rgba(36, 86, 214, 0.45), var(--panel) 70%);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.mcell-group {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+/* Taille fixe : une icône qui ne charge pas ne décale rien. */
+.mchamp {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+/* Podium du score carry : l'icône du champion dans un cadre épais d'or (MVP), d'argent ou de bronze,
+   à sa forme (derrière l'icône), avec un halo de la même couleur. */
+.mrow.p1 .mchamp,
+.mrow.p2 .mchamp,
+.mrow.p3 .mchamp {
+  z-index: 0;
+}
+.mrow.p1 .mchamp::before,
+.mrow.p2 .mchamp::before,
+.mrow.p3 .mchamp::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  background: var(--ring);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+.mrow.p1 .mchamp {
+  --ring: linear-gradient(160deg, #fff6cc, #f5c451 45%, #9c7410);
+  filter: drop-shadow(0 0 6px rgba(245, 196, 81, 0.8));
+}
+.mrow.p2 .mchamp {
+  --ring: linear-gradient(160deg, #ffffff, #c8d0da 45%, #6f7a87);
+  filter: drop-shadow(0 0 5px rgba(200, 208, 218, 0.55));
+}
+.mrow.p3 .mchamp {
+  --ring: linear-gradient(160deg, #ffe2c4, #d68c56 45%, #7a4219);
+  filter: drop-shadow(0 0 5px rgba(214, 140, 86, 0.6));
+}
+.mchamp .icon {
+  width: 36px;
+  height: 36px;
+}
+.mchamp .lvl {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  min-width: 16px;
+  padding: 1px 2px 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1.1;
+  text-align: center;
+}
+/* Sorts, puis rune principale et voie secondaire : deux petites icônes l'une sur l'autre. */
+.mstack {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.micon {
+  width: 17px;
+  height: 17px;
+  background: var(--bg);
+}
+.micon.sub {
+  width: 13px;
+  height: 13px;
+  background: none;
+}
+.micon.empty {
+  display: block;
+  background: var(--chip);
+}
+.mwho {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-left: 3px;
+}
+.mname {
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mname small {
+  font-family: var(--display);
+  font-weight: 700;
+  color: var(--accent-light);
+}
+.mrank {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 18px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--muted);
+}
+.mrank .emblem.small {
+  width: 18px;
+  height: 18px;
+}
+.mrank .tier-name {
+  font-size: 11px;
+  color: var(--faint);
+}
+.mpair {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mpair .v,
+.mnum {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+}
+.mpair .k {
+  font-size: 11px;
+  line-height: 1;
+  color: var(--muted);
+}
+/* Score carry : médaille pour le podium (sinon la place dans un rond de même largeur), puis le score.
+   Le tout au milieu de sa colonne, entre le joueur et le KDA ; les scores restent alignés. */
+.mcarry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+/* Largeur d'un score à deux chiffres : la médaille et le score restent au milieu de la colonne (MVP ou ACE
+   dessous déborde un peu à droite, dans l'écart avant le KDA). */
+.mcarry .mpair {
+  width: 20px;
+}
+.mrow.labels span:nth-child(2) {
+  text-align: center;
+}
+/* La place (1 à 10) : un gros chiffre droit, bien au milieu de son rond ou de sa médaille. */
+.medal {
+  flex: none;
+  display: block;
+  width: 38px;
+  height: 38px;
+}
+.medal.rank {
+  display: grid;
+  place-items: center;
+}
+.medal.rank b {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #2c2b36;
+  border: 2px solid #5a5968;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--text);
+}
+.medal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.medal text {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 17px;
+}
+.medal.m1 {
+  filter: drop-shadow(0 0 3px rgba(245, 196, 81, 0.75));
+}
+.medal.m2 {
+  filter: drop-shadow(0 0 2px rgba(200, 208, 218, 0.5));
+}
+.medal.m3 {
+  filter: drop-shadow(0 0 2px rgba(214, 140, 86, 0.55));
+}
+.mpair .k.mvp,
+.mpair .k.ace {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: rgb(245, 196, 81);
+}
+.mpair .k.ace {
+  color: #b58cff;
+}
+
+/* Barre des dégâts, à l'échelle du plus gros total de la partie. */
+.mbar {
+  display: block;
+  height: 5px;
+  background: var(--chip);
+}
+.mbar span {
+  display: block;
+  height: 100%;
+  background: var(--accent-light);
+}
+.mteam.them .mbar span {
+  background: var(--enemy);
+}
+/* Objets : deux rangées de quatre cases. */
+.mitems {
+  display: grid;
+  grid-template-columns: repeat(4, 18px);
+  grid-auto-rows: 18px;
+  gap: 2px;
+}
+.mitem {
+  width: 18px;
+  height: 18px;
+}
+.mitem.empty {
+  background: var(--chip);
+}
+.hmain {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.hname {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 17px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hname small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.hmeta {
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hmeta b {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--victory);
+}
+.hrow.lost .hmeta b {
+  color: var(--defeat);
+}
+.hnum {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.hlp {
+  display: flex;
+  justify-content: center;
+}
+
+/* LP gagnés ou perdus d'une classée : flèche vers le haut (vert-bleu) ou vers le bas (rouge-rose). */
+.lp-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px 2px 9px;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--muted);
+  background: var(--chip);
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+/* La flèche : vers le haut, tournée pour une perte ; aucune si les LP n'ont pas bougé. */
+.lp-change::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 12px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 50%, 67% 50%, 67% 100%, 33% 100%, 33% 50%, 0 50%);
+}
+.lp-change small {
+  font-size: 0.68em;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.lp-change.up {
+  color: var(--victory);
+  background: rgba(47, 208, 181, 0.2);
+}
+.lp-change.down {
+  color: var(--defeat);
+  background: rgba(255, 90, 122, 0.2);
+}
+.lp-change.down::before {
+  transform: rotate(180deg);
+}
+.lp-change.big {
+  gap: 6px;
+  padding: 5px 15px 3px 13px;
+  font-size: 23px;
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+.lp-change.big::before {
+  width: 14px;
+  height: 17px;
+}
+.lp-change.even::before {
+  display: none;
+}
+.hnum .v {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.hnum .k {
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Tes stats par champion. Le bloc va jusqu'en bas de la colonne : ses lignes s'espacent un peu pour le remplir. */
+body.board #stats-champions:not(:empty) {
+  flex: 1;
+}
+body.board #stats .srow {
+  flex: 1 1 auto;
+  max-height: 84px;
+}
+.srow {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 38px 48px;
+  gap: 9px;
+  align-items: center;
+  padding: 8px 10px;
+  background: var(--panel);
+}
+.smid {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sname {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bar {
+  height: 7px;
+  background: var(--line);
+}
+.bar span {
+  display: block;
+  height: 7px;
+  background: var(--victory);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+.smid .meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+.smid .meta b {
+  color: var(--text);
+  font-weight: 600;
+}
+.num-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.num-cell .k {
+  font-size: 11px;
+  color: var(--muted);
+}
+.num-cell .v {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1;
+}

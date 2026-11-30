@@ -1,0 +1,474 @@
+/* L'app par-dessus le jeu (Ctrl+X). */
+
+/* ---------- L'app par-dessus le jeu (Ctrl+X) : les 10 joueurs en cartes et ton build ---------- */
+
+body[data-view="panel"] main {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* Les cartes à gauche (ton équipe en haut), ton build à droite. */
+.panel-board {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 10px;
+}
+.pb-teams {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+/* Une équipe : son nom à sa couleur (bleu : la tienne ; orange : en face) et un trait jusqu'au bout, ses 5 cartes
+   dessous, bien espacées. */
+.pb-team {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pb-team-head {
+  flex: none;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--accent-light);
+}
+.pb-team-head::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.35;
+}
+.pb-team.enemy .pb-team-head {
+  color: var(--enemy-text);
+}
+.pb-team.enemy .pb-team-head .mark {
+  background: var(--enemy);
+}
+.pb-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 11px;
+}
+/* Dessins des stats (traits de la couleur du texte). */
+.glyph {
+  flex: none;
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+}
+.glyph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.glyph.kills {
+  color: var(--text-2);
+}
+.glyph.season,
+.glyph.star {
+  color: #e8bc4f;
+}
+/* Une carte : l'illustration de son skin en haut (la place qui reste : environ la moitié à 720 px de haut), ses
+   stats dessous, à la même hauteur dans toutes les cartes. */
+.pb-card {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 1px solid var(--card-line);
+  border-top: 3px solid var(--accent);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  cursor: default;
+}
+/* Le fond des stats, à peine teinté de la couleur de l'équipe. */
+.pb-card.ally {
+  background: linear-gradient(rgba(36, 86, 214, 0.1), rgba(36, 86, 214, 0.1)), var(--card);
+}
+.pb-card.enemy {
+  border-top-color: var(--enemy);
+  background: linear-gradient(rgba(255, 122, 47, 0.07), rgba(255, 122, 47, 0.07)), var(--card);
+}
+/* Ta carte : un cadre bleu clair tout autour, qui se repère d'un coup d'œil parmi les 10. */
+.pb-card.me {
+  border-color: var(--accent-light);
+  box-shadow: 0 0 0 2px var(--accent-light), 0 0 14px rgba(142, 174, 240, 0.3);
+}
+.pb-card.profile-link {
+  cursor: pointer;
+}
+.pb-card.profile-link:hover {
+  border-color: var(--muted);
+}
+.pb-art {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--panel);
+}
+.pb-skin {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 16%;
+}
+.pb-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 55%;
+  background: linear-gradient(to bottom, transparent, rgba(12, 12, 16, 0.94));
+}
+/* En haut : venu en groupe, déjà croisé, smurf, OTP, série ; au-dessus du nom, niveau et score dans la partie. */
+.pb-marks {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.pb-marks > * {
+  margin: 0;
+}
+.pb-marks .streak {
+  font-size: 12px;
+  line-height: 1.6;
+  background: rgba(12, 12, 16, 0.8);
+}
+.pb-live {
+  position: absolute;
+  right: 6px;
+  bottom: 46px;
+  padding: 1px 6px;
+  background: rgba(12, 12, 16, 0.8);
+  color: var(--text);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.pb-who {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pb-champ,
+.pb-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pb-champ {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 21px;
+  line-height: 1.05;
+}
+.pb-card.ally .pb-champ {
+  color: #fff;
+}
+.pb-card.enemy .pb-champ {
+  color: var(--enemy-text);
+}
+/* « TOI » après ton champion. */
+.pb-me {
+  margin-left: 7px;
+  padding: 2px 5px 1px;
+  background: var(--accent);
+  color: #fff;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  vertical-align: 3px;
+}
+.pb-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+/* Ses stats : rang, puis une ligne sur son champion (en gros), une sur sa saison, et ses préférés. */
+.pb-info {
+  flex: none;
+  box-sizing: border-box;
+  height: 182px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 3px 6px;
+  overflow: hidden;
+}
+.pb-rank {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pb-wait {
+  margin: 0 0 auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+/* Avec sa saison : un trait entre chaque bloc (rang, champion, saison, préférés), d'un bord à l'autre de la carte ;
+   chaque bloc prend sa part de la hauteur, son contenu au milieu, à 4 px au moins des traits. */
+.pb-info.stats > * {
+  flex: 1 1 auto;
+  margin: 0 -6px;
+  padding: 4px 6px;
+  align-content: center;
+}
+.pb-info.stats > * + * {
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
+}
+/* Une ligne : l'icône (champion ou coupe), le % de victoires en gros avec ses parties dessous, le KDA à droite. */
+.pb-line {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.pb-line.big {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+}
+.pb-line > .icon {
+  width: 28px;
+  height: 28px;
+}
+.pb-line > .glyph {
+  width: 20px;
+  height: 20px;
+  justify-self: center;
+}
+.pb-rate-box {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pb-rate {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pb-line.big .pb-rate {
+  font-size: 25px;
+}
+.pb-games {
+  min-width: 0;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pb-kda {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pb-line.big .pb-kda {
+  font-size: 19px;
+}
+.pb-kda .glyph {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+/* KDA par partie (réglage) : sous le % de victoires, ses parties à côté du %. */
+.pb-line.split {
+  grid-template-columns: 22px minmax(0, 1fr);
+}
+.pb-line.split.big {
+  grid-template-columns: 28px minmax(0, 1fr);
+}
+.pb-rate-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.pb-kda-avg {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.pb-line.big .pb-kda-avg {
+  font-size: 16px;
+}
+/* % de victoires et KDA : bleu clair quand c'est bon, rouge quand c'est mauvais, gris sur trop peu de parties. */
+.rate-hi {
+  color: var(--accent-light);
+}
+.rate-lo {
+  color: var(--defeat);
+}
+.rate-few {
+  color: var(--faint);
+}
+/* Ses préférés : l'étoile à gauche, les 3 champions au milieu de la carte. */
+.pb-favs {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 16px;
+  align-items: center;
+  min-width: 0;
+}
+.pb-favs > .glyph {
+  width: 16px;
+  height: 16px;
+}
+.pb-favs-list {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+.pb-fav {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.pb-fav .icon {
+  width: 24px;
+  height: 24px;
+}
+/* À droite : ton build, le même que sur l'écran de partie, en plus grand (la colonne est plus haute) et ses blocs
+   répartis sur toute la hauteur. */
+.pb-build {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.pb-build .gb {
+  flex: 1 1 auto;
+  justify-content: space-evenly;
+}
+.pb-build .gb-k {
+  font-size: 12px;
+}
+.pb-build .gb-icon.big {
+  width: 48px;
+  height: 48px;
+}
+.pb-build .gb-name {
+  font-size: 15px;
+}
+.pb-build .gb-icon.set {
+  width: 28px;
+  height: 28px;
+}
+.pb-build .gb-set-rate {
+  font-size: 17px;
+}
+.pb-build .gb-icon.mid {
+  width: 32px;
+  height: 32px;
+}
+.pb-build .gb-skills .gb-icon {
+  width: 28px;
+  height: 28px;
+}
+.pb-build .gb-enemy {
+  font-size: 13px;
+}
+.pb-build .gb-tip p {
+  font-size: 13px;
+  -webkit-line-clamp: 4;
+}
+/* En bas de ton build : l'or en objets de chaque équipe (ton équipe en bleu, l'autre en orange) et l'écart, bleu
+   quand ton équipe est devant, rouge quand c'est l'autre. */
+.pb-gold {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pb-gold .glyph {
+  width: 16px;
+  height: 16px;
+  color: #e8bc4f;
+}
+.pb-gold-k {
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.pb-gold-mine {
+  color: var(--accent-light);
+}
+.pb-gold-vs {
+  color: var(--faint);
+}
+.pb-gold-theirs {
+  color: var(--enemy-text);
+}
+.pb-gold-gap {
+  margin-left: auto;
+  font-size: 18px;
+  color: var(--muted);
+}
+.pb-gold-gap.pos {
+  color: var(--accent-light);
+}
+.pb-gold-gap.neg {
+  color: var(--defeat);
+}
