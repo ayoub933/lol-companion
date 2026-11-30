@@ -41,3 +41,10 @@ user-invocable: false
   (« < 1 % » sous 0,5 %).
 - Le tier d'OP.GG ne suit pas que le % de victoires : le pick et les bans comptent aussi.
 - Les champions retirés (`is_rip`) sont écartés du classement.
+- Pas de moyennes de jeu par champion, poste ou rang (CS, vision, participation aux kills, balises, dégâts) :
+  les outils de champions ne donnent que % de victoires, pick, bans, KDA, kills et nombre de parties (vérifié
+  sur `tools/list` le 30/11/2026). Les moyennes d'un joueur, elles, existent : `lol_get_summoner_profile`,
+  `data.summoner.ranked_most_champions.my_champion_stats[]` (classées solo/duo de la saison, par champion) avec
+  `play`, `game_second` et `basic.{cs,kill_participation,damage_participation,vision_score,vision_ward,…}`.
+  Ce sont des totaux sur `play` parties (`kill_participation` et `damage_participation` : sommes de fractions,
+  ex. 606,76 sur 1 309 parties = 46 %). Vide pour un compte sans classées cette saison.
