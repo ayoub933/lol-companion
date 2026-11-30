@@ -4626,11 +4626,11 @@ body[data-view="panel"] main {
 .pb-info {
   flex: none;
   box-sizing: border-box;
-  height: 156px;
+  height: 182px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 5px 6px;
+  padding: 3px 6px;
   overflow: hidden;
 }
 .pb-rank {
@@ -4649,16 +4649,16 @@ body[data-view="panel"] main {
   font-size: 13px;
   color: var(--muted);
 }
-/* Avec sa saison : un trait léger entre chaque bloc (rang, champion, saison, préférés), d'un bord à l'autre de la
-   carte ; chaque bloc prend sa part de la hauteur, son contenu au milieu. */
+/* Avec sa saison : un trait entre chaque bloc (rang, champion, saison, préférés), d'un bord à l'autre de la carte ;
+   chaque bloc prend sa part de la hauteur, son contenu au milieu, à 4 px au moins des traits. */
 .pb-info.stats > * {
   flex: 1 1 auto;
   margin: 0 -6px;
-  padding: 0 6px;
+  padding: 4px 6px;
   align-content: center;
 }
 .pb-info.stats > * + * {
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
 }
 /* Une ligne : l'icône (champion ou coupe), le % de victoires en gros avec ses parties dessous, le KDA à droite. */
 .pb-line {

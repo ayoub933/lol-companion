@@ -394,7 +394,7 @@ ton champion. Chaque carte :
   (une coupe devant) ; ses 3 champions les plus joués avec leur % de victoires (une étoile devant). Le KDA : par
   partie (« 4,5 / 7,1 / 8 », sous le %) ou en ratio (« 2,6 », à droite), au choix dans les réglages. % de
   victoires en bleu clair à partir de 55 %, en rouge à 45 % ou moins, en gris sous 10 parties ; KDA en bleu clair
-  à partir de 3,5, en rouge sous 2. Un trait léger, d'un bord à l'autre de la carte, sépare le rang, le champion,
+  à partir de 3,5, en rouge sous 2. Un trait fin, d'un bord à l'autre de la carte, sépare le rang, le champion,
   la saison et les préférés ;
 - un clic : son profil (« LA PARTIE » pour revenir aux cartes).
 
