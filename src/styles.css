@@ -4658,7 +4658,7 @@ body[data-view="panel"] main {
   align-content: center;
 }
 .pb-info.stats > * + * {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
 }
 /* Une ligne : l'icône (champion ou coupe), le % de victoires en gros avec ses parties dessous, le KDA à droite. */
 .pb-line {
