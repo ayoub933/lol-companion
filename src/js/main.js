@@ -98,6 +98,7 @@ function layout() {
     col.classList.toggle("unused", !shown.length);
     for (const child of col.children) child.classList.toggle("grow", child === shown.at(-1));
   }
+  fitBest();
 }
 
 // ---------- Démarrage ----------

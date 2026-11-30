@@ -174,6 +174,8 @@ ce poste tant que ton adversaire n'est pas connu (« AU POSTE ») ; au survol, l
 - Ordre : du plus joué au moins joué, puis ton % de victoires, puis ses victoires contre ton adversaire.
 - Les champions déjà pris ou bannis sont retirés ; le champion que tu survoles est en doré, comme les bons %
   (52 % ou plus contre ton adversaire ou au poste, 55 % ou plus pour toi à partir de 10 parties).
+- Pendant les bans, leur bloc prend de la place : la liste montre seulement les premiers qui tiennent dans la
+  fenêtre (au moins un), sans ligne coupée.
 - Rien de plus à demander à OP.GG : la liste de « Contre X » et le classement du poste sont déjà en mémoire.
 - Quand tu survoles un champion et que son duel est connu, « LE DUEL › » montre son duel ; « ‹ TES CHOIX »
   revient à la liste. Une fois ton champion verrouillé, le duel seulement.

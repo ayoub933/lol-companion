@@ -66,6 +66,16 @@ function renderBest(runes) {
   $("best").replaceChildren(head, ...rows);
 }
 
+// Pas assez de place pour tous tes meilleurs choix (pendant les bans, leur bloc prend de la hauteur) : les derniers
+// sont cachés plutôt que coupés. Appelée par layout(), une fois la hauteur des blocs fixée.
+function fitBest() {
+  const card = $("duel");
+  if (card.hidden || $("best").hidden) return;
+  const rows = [...$("best").querySelectorAll(".best-row:not(.best-head)")];
+  for (const row of rows) row.hidden = false;
+  for (let i = rows.length - 1; i > 0 && card.scrollHeight > card.clientHeight; i--) rows[i].hidden = true;
+}
+
 // Toi (avec ton skin) contre ton adversaire direct (son illustration de base).
 function renderDuelHero(runes) {
   $("duel-hero").hidden = false;
