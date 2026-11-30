@@ -1936,10 +1936,9 @@ impl Tracker {
     }
 
     /// Tes meilleurs choix : tes champions à ce poste (voir History::champions_at), sans ceux déjà pris ou bannis,
-    /// classés par ton % de victoires (compté avec 10 parties à 50 % en plus : une seule victoire ne vaut pas
-    /// 100 %, l'habitude d'un champion compte) plus l'avantage du champion : ses victoires contre ton adversaire
-    /// direct sur OP.GG moins 50 %, ou à défaut ses victoires à ce poste. Rien de nouveau à demander : la liste des
-    /// contres (« Contre X ») et le classement du poste sont déjà en mémoire.
+    /// du plus joué au moins joué, puis par ton % de victoires, puis par leurs victoires contre ton adversaire
+    /// direct sur OP.GG. Avec, pour chacun, son tier et ses victoires à ce poste, et contre ton adversaire. Rien de
+    /// nouveau à demander : la liste des contres (« Contre X ») et le classement du poste sont déjà en mémoire.
     async fn best_picks(
         &mut self,
         base: &str,
@@ -1962,18 +1961,15 @@ impl Tracker {
             .and_then(|o| self.counters_cache.get(&(o.id, position.to_string())))
             .map(|list| list.iter().map(|p| (p.champion_id, (p.win_rate, p.games))).collect())
             .unwrap_or_default();
-        let mut picks: Vec<(f64, BestPick)> = pool
+        let mut picks: Vec<BestPick> = pool
             .into_iter()
             .filter(|(id, _, _)| !taken.contains(id))
             .map(|(id, games, wins)| {
                 let (tier, position_rate) = ranked.get(&id).copied().unwrap_or((0, 0.0));
                 let duel = versus.get(&id).copied();
-                let edge = duel.map(|(rate, _)| rate).or((position_rate > 0.0).then_some(position_rate));
-                let mine = (wins as f64 + 5.0) / (games as f64 + 10.0) * 100.0;
-                let score = mine + edge.map_or(0.0, |rate| rate * 100.0 - 50.0);
                 let (duel_games, duel_wins) =
                     opponent.map_or((0, 0), |o| self.history.versus(self.puuid.as_deref(), id, o.id));
-                let pick = BestPick {
+                BestPick {
                     champion_id: id,
                     games,
                     wins,
@@ -1984,12 +1980,17 @@ impl Tracker {
                     duel_games,
                     duel_wins,
                     ..Default::default()
-                };
-                (score, pick)
+                }
             })
             .collect();
-        picks.sort_by(|a, b| b.0.total_cmp(&a.0).then(b.1.games.cmp(&a.1.games)));
-        let mut best: Vec<BestPick> = picks.into_iter().take(BEST_SHOWN).map(|(_, pick)| pick).collect();
+        let rate = |p: &BestPick| p.wins as f64 / p.games.max(1) as f64;
+        picks.sort_by(|a, b| {
+            b.games
+                .cmp(&a.games)
+                .then(rate(b).total_cmp(&rate(a)))
+                .then(b.versus_rate.unwrap_or(0.0).total_cmp(&a.versus_rate.unwrap_or(0.0)))
+        });
+        let mut best: Vec<BestPick> = picks.into_iter().take(BEST_SHOWN).collect();
         for pick in &mut best {
             pick.name = self.champ(base, password, pick.champion_id).await.name;
         }

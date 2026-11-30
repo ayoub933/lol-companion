@@ -1057,9 +1057,8 @@ function renderSelection(runes) {
   renderBuild(runes);
 }
 
-// Tes meilleurs choix : tes champions à ton poste (parties suivies par l'app et ta liste du client), classés pour
-// cette partie par ton % de victoires et l'avantage du champion (voir best_picks dans lol.rs). Le champion survolé
-// est en bleu.
+// Tes meilleurs choix : tes champions à ton poste (parties suivies par l'app et ta liste du client), du plus joué
+// au moins joué puis par ton % de victoires (voir best_picks dans lol.rs). Le champion survolé est en doré.
 function renderBest(runes) {
   const list = runes.best ?? [];
   const opponent = runes.enemies.find((e) => e.id === runes.opponentId);

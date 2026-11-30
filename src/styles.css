@@ -2793,8 +2793,10 @@ button.pick:hover {
   font-size: 13px;
 }
 /* Tes meilleurs choix (avant de verrouiller), à la place du duel : rang, champion, ton bilan à ce poste, son tier
-   OP.GG, puis ses victoires contre ton adversaire direct (ou à ce poste). */
+   OP.GG, puis ses victoires contre ton adversaire direct (ou à ce poste). En doré (l'or du podium) : le champion
+   survolé et les bons %. */
 .best {
+  --gold: 245, 196, 81;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -2810,8 +2812,11 @@ button.pick:hover {
   background: var(--panel);
 }
 .best-row.current {
-  background: var(--ally-bg);
-  box-shadow: inset 3px 0 0 var(--accent);
+  background: linear-gradient(90deg, rgba(var(--gold), 0.22), rgba(var(--gold), 0.05) 70%), var(--panel);
+  box-shadow: inset 3px 0 0 rgb(var(--gold)), 0 0 14px -8px rgba(var(--gold), 0.9);
+}
+.best-row.current .best-name {
+  color: rgb(var(--gold));
 }
 .best-row > span:nth-child(n + 4) {
   text-align: right;
@@ -2854,8 +2859,9 @@ button.pick:hover {
   font-weight: 700;
   color: var(--text);
 }
-.best-mine strong.rate-hi {
-  color: var(--accent-light);
+.best-mine strong.rate-hi,
+.best-rate.rate-hi {
+  color: rgb(var(--gold));
 }
 .best-mine strong.rate-lo {
   color: var(--defeat);
