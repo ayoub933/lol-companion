@@ -198,7 +198,8 @@
       }
 
       window.addEventListener("DOMContentLoaded", async () => {
-        await listen("lol-state", (event) => render(event.payload));
+        // Seulement ce que montre la fenêtre, quand ça change (voir overlay::shown_state).
+        await listen("overlay-state", (event) => render(event.payload));
         render(await invoke("get_state"));
       });
     </script>

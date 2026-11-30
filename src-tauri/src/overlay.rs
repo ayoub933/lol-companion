@@ -18,6 +18,8 @@ use std::{
     },
     time::Duration,
 };
+use crate::lol;
+use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 /// Rectangle en pixels de l'écran : (x, y, largeur, hauteur).
@@ -100,6 +102,28 @@ struct Saved {
     maximized: bool,
     minimized: bool,
     visible: bool,
+}
+
+/// Ce que montrent ces fenêtres, avec les noms de l'état complet que leurs pages lisent aussi (`get_state`) : la
+/// partie commencée ou non, le panneau des objets, le poste et la valeur des objets de chaque joueur. Ça ne change
+/// qu'à un achat (ou presque) : envoyé seulement alors, quand l'état complet, lui, change chaque seconde (temps de
+/// jeu, or en poche).
+pub fn shown_state(snap: &lol::Snapshot) -> Value {
+    let Some(game) = &snap.game else {
+        return json!({ "game": null });
+    };
+    let team = |enemies: bool| {
+        let players = if enemies { &game.enemies } else { &game.allies };
+        players.iter().map(|p| json!({ "position": p.position, "itemsValue": p.items_value })).collect::<Vec<_>>()
+    };
+    json!({ "game": { "ready": game.ready, "panel": game.panel, "allies": team(false), "enemies": team(true) } })
+}
+
+/// Envoie `shown_state` aux fenêtres posées sur le jeu qui sont ouvertes.
+pub fn send_state(app: &AppHandle, state: &Value) {
+    for overlay in [Overlay::Build, Overlay::Gold] {
+        let _ = app.emit_to(overlay.label(), "overlay-state", state);
+    }
 }
 
 /// Crée la fenêtre à l'avance (cachée), pour qu'elle s'affiche tout de suite le moment venu.

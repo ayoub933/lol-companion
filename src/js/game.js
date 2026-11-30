@@ -182,6 +182,10 @@ function renderFaceoff(game) {
   const { allies, enemies, ready } = game;
   if (!allies.length && !enemies.length) return;
   $("faceoff").hidden = false;
+  // Refait seulement quand un joueur change (niveau, KDA, objets…), pas à chaque seconde de la partie.
+  const key = JSON.stringify([allies, enemies, ready]);
+  if ($("faceoff-rows").dataset.key === key) return;
+  $("faceoff-rows").dataset.key = key;
   const laned = (p) => Boolean(LANE_NAMES[p.position]);
   const lanes = allies.some(laned) && enemies.some(laned);
   const myLane = allies.find((p) => p.me)?.position;

@@ -217,15 +217,12 @@ impl Tracker {
         }
         self.picked_page = page;
         self.refresh_lockfile();
-        // Client fermé (ou en train de démarrer) : l'historique de l'app reste consultable
-        // (celui du compte de la dernière partie, tant que le compte n'est pas connu).
-        let offline = Snapshot { history: self.history.overview(self.puuid.as_deref()), ..Default::default() };
         let Some((base, password)) = self.lcu.clone() else {
-            return offline;
+            return self.offline();
         };
         let phase = match self.get(&format!("{base}/lol-gameflow/v1/gameflow-phase"), Some(&password)).await {
             Some(Value::String(phase)) => phase,
-            _ => return offline,
+            _ => return self.offline(),
         };
 
         let phase_changed = self.last_phase.as_deref() != Some(phase.as_str());
@@ -328,6 +325,12 @@ impl Tracker {
             recording: self.finished.is_some(),
             update: None,
         }
+    }
+
+    /// Client fermé (ou en train de démarrer) : l'historique de l'app reste consultable
+    /// (celui du compte de la dernière partie, tant que le compte n'est pas connu).
+    fn offline(&mut self) -> Snapshot {
+        Snapshot { history: self.history.overview(self.puuid.as_deref()), ..Default::default() }
     }
 
     /// Affiche une ligne dans le terminal (lancement par `cargo run`), sans répéter la même.

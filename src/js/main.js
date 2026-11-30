@@ -57,6 +57,8 @@ const STANDARD = { width: 1280, height: 720 };
 const MIN_ZOOM = 0.8;
 const ONE_COLUMN = 460;
 const EDGE = 12;
+// Échelle et hauteur déjà posées (voir layout).
+let shownScale = "";
 
 // Autre taille que la standard : le même tableau de bord, à l'échelle ; la place en plus (fenêtre plus large
 // ou plus haute que 16:9) élargit ou allonge les blocs.
@@ -79,11 +81,17 @@ function layout() {
   let zoom = Math.min(width / STANDARD.width, height / STANDARD.height, 2);
   const board = Boolean(view) && zoom >= MIN_ZOOM;
   if (!board) zoom = Math.min(1, Math.max(0.8, width / (ONE_COLUMN + 2 * EDGE)));
-  document.body.style.zoom = zoom.toFixed(3);
-  document.body.style.setProperty("--vh", `${(height / zoom).toFixed(1)}px`);
+  // Appelée à chaque rendu (chaque seconde en partie) : on n'écrit que ce qui change, sans quoi la page serait
+  // recalculée pour rien.
+  const scale = `${zoom.toFixed(3)}|${(height / zoom).toFixed(1)}px`;
+  if (shownScale !== scale) {
+    shownScale = scale;
+    document.body.style.zoom = zoom.toFixed(3);
+    document.body.style.setProperty("--vh", `${(height / zoom).toFixed(1)}px`);
+  }
   document.body.classList.toggle("board", board);
   document.documentElement.classList.toggle("board", board);
-  document.body.dataset.view = view;
+  if (document.body.dataset.view !== view) document.body.dataset.view = view;
   // Dans chaque colonne, le dernier bloc affiché va jusqu'en bas ; une colonne vide ne prend pas de place.
   for (const col of ["col-a", "col-b", "col-c"].map($)) {
     const shown = [...col.children].filter((child) => !child.hidden);

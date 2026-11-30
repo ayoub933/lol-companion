@@ -103,6 +103,9 @@ pub struct RoleTotals {
 pub struct History {
     dir: PathBuf,
     games: Vec<GameRecord>,
+    /// Dernier résumé (`overview`) et son compte : la boucle le demande à chaque tour, il n'est refait que si
+    /// l'historique ou le compte a changé.
+    overview: Option<(Option<String>, Option<Overview>)>,
 }
 
 impl History {
@@ -113,7 +116,7 @@ impl History {
             .lines()
             .filter_map(|line| serde_json::from_str(line).ok())
             .collect();
-        Self { dir, games }
+        Self { dir, games, overview: None }
     }
 
     pub fn contains(&self, game_id: i64, puuid: &str) -> bool {
@@ -166,6 +169,7 @@ impl History {
 
     /// Range sous leur compte des parties qui n'en avaient pas (partie → compte), et réécrit le fichier.
     pub fn set_owners(&mut self, owners: &HashMap<i64, String>) -> Result<(), String> {
+        self.overview = None;
         for g in self.games.iter_mut().filter(|g| g.puuid.is_empty()) {
             if let Some(puuid) = owners.get(&g.game_id) {
                 g.puuid.clone_from(puuid);
@@ -190,6 +194,7 @@ impl History {
         };
         write().map_err(|e| format!("historique non enregistré : {e}"))?;
         self.games.push(record);
+        self.overview = None;
         Ok(())
     }
 
@@ -211,7 +216,16 @@ impl History {
     }
 
     /// Dernière partie et stats de ce compte (`None` : compte pas encore connu, voir `of`).
-    pub fn overview(&self, puuid: Option<&str>) -> Option<Overview> {
+    pub fn overview(&mut self, puuid: Option<&str>) -> Option<Overview> {
+        if let Some((_, overview)) = self.overview.as_ref().filter(|(account, _)| account.as_deref() == puuid) {
+            return overview.clone();
+        }
+        let overview = self.summary(puuid);
+        self.overview = Some((puuid.map(str::to_string), overview.clone()));
+        overview
+    }
+
+    fn summary(&self, puuid: Option<&str>) -> Option<Overview> {
         let last = self.of(puuid).max_by_key(|g| g.date)?.clone();
         let mut champions: HashMap<(i64, bool), Totals> = HashMap::new();
         // Faille de l'invocateur et ARAM seulement : les autres modes (Arena...) ne se comparent pas.

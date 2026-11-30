@@ -507,6 +507,7 @@ pub fn run() {
             tauri::async_runtime::spawn(async move {
                 let mut tracker = lol::Tracker::new(assets, data_dir);
                 let mut previous = lol::Snapshot::default();
+                let mut shown_before = serde_json::Value::Null;
                 // Installation automatique : calme depuis quand, essais faits, dernier essai.
                 let mut quiet_since: Option<Instant> = None;
                 let mut tries = 0;
@@ -561,7 +562,13 @@ pub fn run() {
                     }
                     if snap != previous {
                         *handle.state::<Latest>().0.lock().unwrap() = snap.clone();
-                        let _ = handle.emit("lol-state", &snap);
+                        let _ = handle.emit_to("main", "lol-state", &snap);
+                    }
+                    // Fenêtres posées sur le jeu : seulement ce qu'elles montrent, quand ça change.
+                    let shown = overlay::shown_state(&snap);
+                    if shown != shown_before {
+                        overlay::send_state(&handle, &shown);
+                        shown_before = shown;
                     }
                     // En partie : le panneau des objets (en tenant Tab, ou toute la partie) et les écarts d'or
                     // (en tenant Tab).

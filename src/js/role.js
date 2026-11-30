@@ -81,8 +81,10 @@ function roleChampTitle(c) {
 let shownRole = "";
 function renderRole(view, state) {
   $("role-page").hidden = !view;
+  // À chaque rendu : on ne touche au bouton que s'il change.
   for (const button of document.querySelectorAll(".role-btn")) {
-    button.setAttribute("aria-pressed", String(view?.meta.position === button.dataset.role));
+    const pressed = String(view?.meta.position === button.dataset.role);
+    if (button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
   }
   if (!view) return void (shownRole = "");
   const { meta } = view;
