@@ -355,8 +355,10 @@ span.icon.slot {
   gap: 1px;
   background: var(--line);
 }
+/* Dernier match : chaque colonne prend la place de son contenu (« CS · 7,4/min » est plus long que « Or »),
+   le reste est partagé ; rien n'est coupé. */
 .cells.six {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(6, auto);
 }
 .cell {
   min-width: 0;
