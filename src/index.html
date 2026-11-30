@@ -134,6 +134,8 @@
           FERMER<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" /></svg>
         </button>
       </div>
+      <!-- Bilan (parties du client) : points forts et à travailler, stats comparées, les deux équipes. -->
+      <div class="match-review" id="match-review" hidden></div>
       <div class="match-teams" id="match-teams"></div>
       <p class="empty-msg" id="match-status" hidden></p>
     </section>
@@ -313,7 +315,10 @@
             <div class="last-body">
               <div class="versus-line" id="last-versus"></div>
               <div class="cells six" id="last-grid"></div>
-              <div class="muted small" id="last-when"></div>
+              <div class="last-foot">
+                <div class="last-review" id="last-review"></div>
+                <div class="muted small" id="last-when"></div>
+              </div>
             </div>
           </div>
           <div class="rows" id="history-rows"></div>

@@ -1362,6 +1362,42 @@ body.board .mcard {
 .last .cell {
   background: var(--card);
 }
+/* Pied de la carte, sur une ligne : le bilan (point fort, à travailler), puis quand. */
+.last-foot {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.last-review {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--text-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.last-review:empty {
+  display: none;
+}
+.lr-part + .lr-part {
+  margin-left: 14px;
+}
+.last-foot #last-when {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.last-review:empty + #last-when {
+  margin-left: 0;
+}
+.lr-label {
+  margin-right: 6px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
 
 .rows {
   display: flex;
@@ -1515,6 +1551,212 @@ body.board .hrow {
   .match-teams {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+/* Bilan de la partie : points forts et à travailler, stats comparées, les deux équipes (côte à côte, l'un sous
+   l'autre si la fenêtre est trop étroite). */
+.match-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+@container (max-width: 1000px) {
+  .match-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.rv-box {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 8px 9px;
+  background: var(--panel-2);
+}
+.rv-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 2px 2px;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-2);
+}
+.rv-label {
+  padding: 3px 2px 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.rv-label.good,
+.lr-part.good .lr-label {
+  color: var(--victory);
+}
+.rv-label.bad,
+.lr-part.bad .lr-label {
+  color: var(--enemy-text);
+}
+.rv-points {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Un point : un trait de sa couleur à gauche, le constat puis son repère. */
+.rv-points li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding: 3px 8px 3px 7px;
+  background: var(--panel);
+  border-left: 3px solid var(--victory);
+  font-size: 13px;
+}
+.rv-points li.bad {
+  border-left-color: var(--enemy);
+}
+.rv-text {
+  font-weight: 600;
+  color: var(--text);
+}
+.rv-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+.rv-even {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+/* Stats : le libellé, puis toi, ta moyenne au poste et ton adversaire direct ; une ligne sur deux teintée. */
+.rv-table {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.rv-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 58px);
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  padding: 1px 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.rv-table.cols-2 .rv-row {
+  grid-template-columns: minmax(0, 1fr) 58px;
+}
+.rv-table.cols-3 .rv-row {
+  grid-template-columns: minmax(0, 1fr) repeat(2, 58px);
+}
+.rv-row:nth-child(even) {
+  background: var(--panel);
+}
+.rv-row > span:not(:first-child) {
+  text-align: right;
+}
+.rv-cols {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+}
+.rv-cols span {
+  display: flex;
+  justify-content: flex-end;
+}
+.rv-cols .icon {
+  width: 20px;
+  height: 20px;
+}
+.rv-key {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.rv-me {
+  font-weight: 700;
+  color: var(--text);
+}
+.rv-me.better {
+  color: var(--victory);
+}
+.rv-me.worse {
+  color: var(--enemy-text);
+}
+.rv-avg,
+.rv-row .rv-them {
+  color: var(--text-2);
+}
+/* Les deux équipes : leurs chiffres de part et d'autre d'une barre partagée (bleu : la sienne, orange : en face). */
+.rv-sides {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.rv-sides .us {
+  color: var(--accent-light);
+}
+.rv-sides .them {
+  color: var(--enemy-text);
+}
+.rv-teams {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.rv-team-row {
+  display: grid;
+  grid-template-columns: 60px 42px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+  padding: 1px 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.rv-team-row:nth-child(even) {
+  background: var(--panel);
+}
+.rv-us {
+  text-align: right;
+  font-weight: 700;
+  color: var(--accent-light);
+}
+.rv-team-row .rv-them {
+  font-weight: 700;
+  color: var(--enemy-text);
+}
+.rv-split {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+.rv-split span {
+  min-width: 0;
+  flex-basis: 0;
+}
+.rv-split .us {
+  background: var(--accent);
+  border-radius: 4px 0 0 4px;
+}
+.rv-split .them {
+  background: var(--enemy);
+  border-radius: 0 4px 4px 0;
 }
 /* Une équipe : un trait de sa couleur en haut, son résultat, puis ses 5 joueurs. */
 .mteam {

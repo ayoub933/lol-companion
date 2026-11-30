@@ -375,7 +375,7 @@ function renderHistory(state, show) {
   const rows = games.filter((g) => g.gameId !== featured?.gameId).slice(0, featured ? 9 : 10);
   $("history-empty").hidden = Boolean(featured || rows.length || state.recording);
   $("history-empty").textContent = state.profile ? "Aucune partie récente." : "Lecture de ton historique…";
-  renderFeatured(featured, state.recording);
+  renderFeatured(featured, state.recording, local?.gameId === featured?.gameId ? local : null);
   $("history-rows").replaceChildren(...rows.map(historyRow));
   markOpenGame();
   const shown = [featured, ...rows].filter(Boolean);
@@ -387,7 +387,8 @@ function renderHistory(state, show) {
 }
 
 // Après la partie : tes stats exactes (CS compris), d'après l'historique du client.
-function renderFeatured(last, recording) {
+function renderFeatured(last, recording, recorded) {
+  const reviewed = renderLastReview(recording ? null : recorded);
   $("last-game").hidden = !last && !recording;
   // Cliquable seulement avec une partie à ouvrir.
   delete $("last-game").dataset.game;
@@ -431,9 +432,34 @@ function renderFeatured(last, recording) {
       ["Vision", viewing?.source === "opgg" ? "—" : String(last.vision)],
     ].map(cell),
   );
-  // Pendant la récupération de la partie qui vient de finir, la précédente reste affichée.
+  // Pendant la récupération de la partie qui vient de finir, la précédente reste affichée. Avec le bilan sur la
+  // même ligne, la date exacte passe dans l'infobulle.
   const date = new Date(last.date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
-  $("last-when").textContent = recording ? "Mise à jour…" : `${ago(ended(last))} · ${date}`;
+  $("last-when").textContent = recording ? "Mise à jour…" : reviewed ? ago(ended(last)) : `${ago(ended(last))} · ${date}`;
+  $("last-when").title = reviewed ? date : "";
+}
+
+// Le bilan du dernier match en une ligne : son point fort et ce qui est à travailler (les deux premiers d'un
+// côté s'il n'y a rien de l'autre) ; tout le bilan dans l'infobulle, le détail d'un clic sur la carte.
+// Renvoie true s'il y a un bilan.
+function renderLastReview(game) {
+  const strengths = game?.strengths ?? [];
+  const weaknesses = game?.weaknesses ?? [];
+  const shown = strengths.length && weaknesses.length ? 1 : 2;
+  const words = (keys, good) => keys.map((key) => reviewShort(key, good));
+  const part = (label, keys, good) =>
+    keys.length > 0 && el("span", `lr-part ${good ? "good" : "bad"}`, [
+      el("span", "lr-label", label),
+      words(keys.slice(0, shown), good).join(" · "),
+    ]);
+  $("last-review").replaceChildren(
+    ...[part("FORT", strengths, true), part("À TRAVAILLER", weaknesses, false)].filter(Boolean),
+  );
+  $("last-review").title = [
+    strengths.length > 0 && `Points forts : ${words(strengths, true).join(", ")}.`,
+    weaknesses.length > 0 && `À travailler : ${words(weaknesses, false).join(", ")}.`,
+  ].filter(Boolean).join("\n");
+  return strengths.length + weaknesses.length > 0;
 }
 
 // Une partie de l'historique : champion, résultat et file, KDA, CS, durée et quand.
@@ -722,6 +748,7 @@ function openMatch(game) {
   const date = new Date(game.date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
   $("match-meta").textContent = [queueName(game), clock(game.duration), ago(ended(game)), date].join(" · ");
   $("match-teams").replaceChildren();
+  renderReview(null);
   const opgg = viewing?.source === "opgg";
   matchStatus(opgg ? "Lecture de la partie sur OP.GG…" : "Lecture de la partie dans le client…");
   markOpenGame();
@@ -770,6 +797,7 @@ function renderMatch(details, game) {
   matchStatus("");
   const players = details.teams.flatMap((team) => team.players);
   const most = Math.max(1, ...players.map((p) => p.damage));
+  renderReview(details.review, game);
   $("match-teams").replaceChildren(...details.teams.map((team, i) => matchTeam(team, i === 0, most, game.duration)));
 }
 
@@ -816,6 +844,173 @@ function matchRow(p, most, duration, title) {
     el("div", "mpair", [el("span", "v", String(p.cs)), el("span", "k", `${decimal(p.cs / minutes)}/min`)]),
     el("span", "mnum", String(p.wards)),
     el("div", "mitems", p.items.map((id) => (id ? smallIcon(iconUrl(`item-${id}`), "mitem") : el("span", "mitem empty")))),
+  ]);
+}
+
+// ---------- Bilan d'une partie ----------
+
+// Une phrase par point du bilan (voir review_of dans history.rs) : le constat, puis son chiffre de repère.
+// « ton » devient « son » pour le joueur cherché.
+function reviewText({ key, value, other, note }, good) {
+  const your = viewing ? "son" : "ton";
+  const deaths = plural(value, "mort");
+  switch (key) {
+    case "cs":
+      return [`Farm : ${decimal(value)} CS/min`, `repère du poste : ${decimal(other)}`];
+    case "vision":
+      return [`${good ? "Plus" : "Moins"} de vision que ${your} adversaire direct`, `${decimal(value)}/min contre ${decimal(other)}`];
+    case "lane":
+      return [`${good ? "Devant" : "Derrière"} ${your} adversaire direct`, `${signed(value)} d'or · ${signed(other)} CS`];
+    case "kp":
+      return [`Participation aux kills : ${Math.round(value)} %`, `repère : ~${other} %`];
+    case "deaths":
+      if (note === (good ? "fewest" : "most")) return [`Le ${good ? "moins" : "plus"} de morts de la partie`, deaths];
+      return [good ? "Peu de morts" : "Beaucoup de morts", `${deaths} · moyenne de la partie : ${decimal(other)}`];
+    case "damage":
+      return good
+        ? [`Le plus de dégâts de ${your} équipe`, `${Math.round(value)} % des dégâts`]
+        : ["Peu de dégâts", `${Math.round(value)} % des dégâts de ${your} équipe`];
+    case "control_wards":
+      return [`${good ? "Balises" : "Peu de balises"} de contrôle : ${value}`, `repère : ~${Math.max(1, Math.round(other))}`];
+    case "first_blood":
+      return ["Premier sang", ""];
+    case "turrets":
+      return [`${value} tours détruites`, ""];
+    default:
+      return [key, ""];
+  }
+}
+
+// Le même point en deux ou trois mots, pour la carte du dernier match.
+const REVIEW_SHORT = {
+  cs: "Farm",
+  vision: "Vision",
+  kp: "Participation",
+  damage: "Dégâts",
+  control_wards: "Balises de contrôle",
+  first_blood: "Premier sang",
+  turrets: "Tours",
+};
+const reviewShort = (key, good) =>
+  key === "lane" ? (good ? "Devant ton adversaire" : "Derrière ton adversaire")
+  : key === "deaths" ? (good ? "Peu de morts" : "Trop de morts")
+  : REVIEW_SHORT[key] ?? key;
+
+// Tes moyennes à ce poste, dans les parties suivies par l'app (3 au moins), pour comparer.
+function averageAt(position) {
+  const totals = lastState?.history?.roles?.find((r) => r.position === position)?.totals;
+  if (!totals || totals.games < 3) return null;
+  const minutes = Math.max(totals.duration / 60, 1);
+  return {
+    games: totals.games,
+    csPerMin: totals.cs / minutes,
+    goldPerMin: totals.gold / minutes,
+    damagePerMin: totals.damage / minutes,
+    visionPerMin: totals.vision / minutes,
+    deaths: totals.deaths / totals.games,
+  };
+}
+
+// Bilan d'une partie du client, pour toi ou le joueur cherché : points forts et à travailler, ses stats face à
+// son adversaire direct (et à ta moyenne au même poste), puis les deux équipes. Rien pour une partie d'OP.GG.
+function renderReview(review, game) {
+  $("match-review").hidden = !review;
+  if (!review) return $("match-review").replaceChildren();
+  $("match-review").replaceChildren(reviewPoints(review), reviewStats(review, game), reviewTeams(review));
+}
+
+function reviewPoints(review) {
+  const list = (points, good) =>
+    el("ul", "rv-points", points.map((point) => {
+      const [text, sub] = reviewText(point, good);
+      return el("li", good ? "good" : "bad", [el("span", "rv-text", text), sub && el("span", "rv-sub", sub)]);
+    }));
+  const empty = !review.good.length && !review.bad.length;
+  return el("div", "rv-box rv-summary", [
+    el("div", "rv-head", "BILAN"),
+    empty && el("p", "rv-even", "Une partie dans la moyenne : rien ne sort du lot."),
+    review.good.length > 0 && el("div", "rv-label good", "POINTS FORTS"),
+    review.good.length > 0 && list(review.good, true),
+    review.bad.length > 0 && el("div", "rv-label bad", "À TRAVAILLER"),
+    review.bad.length > 0 && list(review.bad, false),
+  ]);
+}
+
+// Tes stats de la partie, ta moyenne au poste et celles de ton adversaire direct. Ta colonne est en couleur :
+// mieux ou moins bien que ton adversaire (ou que ta moyenne, sans adversaire).
+function reviewStats(review, game) {
+  const mine = review.mine;
+  const them = review.opponent;
+  const average = viewing ? null : averageAt(review.position);
+  const percent = (value) => `${Math.round(value)} %`;
+  const rows = [
+    ["CS/min", "csPerMin", decimal],
+    ["Or/min", "goldPerMin", whole],
+    ["Dégâts/min", "damagePerMin", whole],
+    review.position && ["Vision/min", "visionPerMin", decimal],
+    ["Morts", "deaths", String, decimal],
+    ["Participation", "killPart", percent],
+    ["Part des dégâts", "damageShare", percent],
+  ].filter(Boolean);
+  const compare = (key, value) => {
+    const other = them ? them[key] : average?.[key];
+    if (other == null || Math.abs(value - other) <= 0.05 * Math.abs(other)) return "";
+    return (key === "deaths" ? value < other : value > other) ? " better" : " worse";
+  };
+  const head = el("div", "rv-row rv-cols", [
+    el("span", "", ""),
+    el("span", "", viewing ? [champIcon(game.championId, "")] : "TOI"),
+    average && el("span", "", "TA MOY."),
+    them && el("span", "", [champIcon(review.opponentId, "")]),
+  ]);
+  const table = el("div", `rv-table cols-${2 + Boolean(average) + Boolean(them)}`, [
+    head,
+    ...rows.map(([label, key, format, averageFormat]) =>
+      el("div", "rv-row", [
+        el("span", "rv-key", label),
+        el("span", `rv-me${compare(key, mine[key])}`, format(mine[key])),
+        average && el("span", "rv-avg", average[key] == null ? "—" : (averageFormat ?? format)(average[key])),
+        them && el("span", "rv-them", format(them[key])),
+      ])),
+  ]);
+  if (average) table.title = `Ta moyenne à ce poste sur les ${average.games} parties suivies par l'app.`;
+  return el("div", "rv-box", [el("div", "rv-head", viewing ? "SES STATS" : "TES STATS"), table]);
+}
+
+// Les deux équipes, chiffre par chiffre : la sienne à gauche (bleu), celle d'en face à droite (orange) ; pas de
+// vision hors de la Faille.
+function reviewTeams(review) {
+  const [us, them] = review.teams;
+  const rows = [
+    ["Kills", "kills", String],
+    ["Or", "gold", kilo],
+    ["Dégâts", "damage", kilo],
+    review.position && ["Vision", "vision", String],
+    ["Tours", "towers", String],
+    ["Dragons", "dragons", String],
+    ["Nashor", "barons", String],
+    ["Hérauts", "heralds", String],
+    ["Larves", "grubs", String],
+  ].filter((row) => row && (us[row[1]] || them[row[1]]));
+  const split = (a, b) => {
+    const left = el("span", "us");
+    const right = el("span", "them");
+    left.style.flexGrow = String(a);
+    right.style.flexGrow = String(b);
+    return el("span", "rv-split", [left, right]);
+  };
+  return el("div", "rv-box", [
+    el("div", "rv-head", [
+      el("span", "", "LES ÉQUIPES"),
+      el("span", "rv-sides", [el("span", "us", viewing ? "SON ÉQUIPE" : "TON ÉQUIPE"), el("span", "them", "EN FACE")]),
+    ]),
+    el("div", "rv-teams", rows.map(([label, key, format]) =>
+      el("div", "rv-team-row", [
+        el("span", "rv-key", label),
+        el("span", "rv-us", format(us[key])),
+        split(us[key], them[key]),
+        el("span", "rv-them", format(them[key])),
+      ]))),
   ]);
 }
 

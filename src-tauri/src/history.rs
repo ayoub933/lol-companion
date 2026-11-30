@@ -47,6 +47,12 @@ pub struct GameRecord {
     /// Absent si l'app ne les a pas vus (autre file, partie jouée sans l'app...).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lp_change: Option<i64>,
+    /// Bilan de la partie (voir Review) : ses points forts et à travailler, par leur clé ("cs", "vision"…).
+    /// Vides si la partie n'a pas été lue en entier.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub strengths: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub weaknesses: Vec<String>,
 }
 
 /// Totaux d'un champion : l'interface en tire les moyennes.
@@ -63,6 +69,9 @@ pub struct Totals {
     pub deaths: u64,
     pub assists: u64,
     pub cs: u64,
+    pub gold: u64,
+    pub damage: u64,
+    pub vision: u64,
     /// Temps de jeu total, en secondes.
     pub duration: u64,
 }
@@ -218,6 +227,9 @@ impl Totals {
         self.deaths += g.deaths;
         self.assists += g.assists;
         self.cs += g.cs;
+        self.gold += g.gold;
+        self.damage += g.damage;
+        self.vision += g.vision;
         self.duration += g.duration;
     }
 }
@@ -241,6 +253,67 @@ fn most_played(list: impl Iterator<Item = Totals>, count: usize) -> Vec<Totals> 
 pub struct MatchDetails {
     pub game_id: i64,
     pub teams: [MatchTeam; 2],
+    /// Bilan du joueur dont c'est la partie (toi, ou le joueur cherché) ; seulement avec la partie du client.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub review: Option<Review>,
+}
+
+/// Bilan d'une partie pour un joueur : ses points forts et à travailler, ses stats face à son adversaire de
+/// couloir, et les deux équipes (la sienne d'abord).
+#[derive(Serialize, Clone, Default, PartialEq, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Review {
+    /// "top", "jungle", "mid", "adc" ou "support" ; vide hors de la Faille ou si son rôle est inconnu.
+    pub position: String,
+    /// Points forts puis à travailler, du plus marquant au moins marquant (3 au plus chacun).
+    pub good: Vec<ReviewPoint>,
+    pub bad: Vec<ReviewPoint>,
+    pub mine: PlayerStats,
+    /// Son adversaire de couloir (le même rôle en face), s'il est connu.
+    pub opponent: Option<PlayerStats>,
+    pub opponent_id: i64,
+    pub teams: [TeamTotals; 2],
+}
+
+/// Un point du bilan : l'interface en fait une phrase.
+#[derive(Serialize, Clone, Default, PartialEq, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewPoint {
+    /// "cs", "vision", "lane", "kp", "deaths", "damage", "control_wards", "first_blood" ou "turrets".
+    pub key: String,
+    /// Son chiffre, et un repère ou un second chiffre (voir review_of).
+    pub value: f64,
+    pub other: f64,
+    /// "most" / "fewest" : le plus / le moins de la partie ; "team_most" / "team_least" : de son équipe.
+    pub note: String,
+}
+
+/// Les stats d'un joueur dans une partie, par minute ou en part de son équipe (en %).
+#[derive(Serialize, Clone, Default, PartialEq, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerStats {
+    pub cs_per_min: f64,
+    pub gold_per_min: f64,
+    pub damage_per_min: f64,
+    pub vision_per_min: f64,
+    pub deaths: u64,
+    pub kill_part: f64,
+    pub damage_share: f64,
+}
+
+/// Les totaux d'une équipe ; les objectifs viennent du client (à 0 hors de la Faille).
+#[derive(Serialize, Clone, Default, PartialEq, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct TeamTotals {
+    pub kills: u64,
+    pub gold: u64,
+    pub damage: u64,
+    pub vision: u64,
+    pub towers: u64,
+    pub dragons: u64,
+    pub barons: u64,
+    pub heralds: u64,
+    pub grubs: u64,
 }
 
 #[derive(Serialize, Clone, Default, PartialEq, Debug)]
@@ -604,6 +677,156 @@ fn carry_scores(doc: &Value, participants: &[Value], roles: &[Role]) -> Vec<f64>
         .collect()
 }
 
+/// Le poste d'un rôle, au sens d'OP.GG ; vide pour Role::Other.
+fn position_of(role: Role) -> &'static str {
+    match role {
+        Role::Top => "top",
+        Role::Jungle => "jungle",
+        Role::Mid => "mid",
+        Role::Bot => "adc",
+        Role::Support => "support",
+        Role::Other => "",
+    }
+}
+
+/// Bilan de la partie pour le participant `me` (voir Review). Chaque point a une note (positive : point fort,
+/// négative : à travailler) ; seuls ceux qui sortent du lot (2 ou plus, en plus ou en moins) sont gardés :
+/// - CS par minute : le barème du score carry, autour de son repère pour le rôle (pas pour le support, ni hors
+///   de la Faille) ;
+/// - vision par minute : comparée à celle de son adversaire de couloir (le barème du score carry n'a pas de
+///   repère moyen pour la vision) ;
+/// - couloir : écart d'or et de CS avec son adversaire de couloir ;
+/// - participation aux kills : autour de 45 % d'habitude pour un joueur de couloir (de 42 à 46 % de l'Argent au
+///   Diamant d'après wecoach.gg), 55 % pour la jungle et le support, 60 % hors de la Faille (repères
+///   approximatifs) ;
+/// - morts : comparées à la moyenne de la partie (peu de morts sans participer aux combats ne compte pas) ;
+/// - dégâts : le plus de son équipe, ou presque rien pour un rôle qui doit en faire (moins de 15 %) ;
+/// - balises de contrôle (support et jungle), premier sang, tours détruites (2 ou plus).
+fn review_of(doc: &Value, participants: &[Value], roles: &[Role], me: usize) -> Review {
+    let minutes = (doc["gameDuration"].as_f64().unwrap_or(0.0) / 60.0).max(1.0);
+    let stat = |q: &Value, key: &str| q["stats"][key].as_f64().unwrap_or(0.0);
+    let cs = |q: &Value| stat(q, "totalMinionsKilled") + stat(q, "neutralMinionsKilled");
+    let team_sum = |team: &Value, key: &str| -> f64 {
+        participants.iter().filter(|q| &q["teamId"] == team).map(|q| stat(q, key)).sum()
+    };
+    let stats_of = |q: &Value| {
+        let team = &q["teamId"];
+        PlayerStats {
+            cs_per_min: cs(q) / minutes,
+            gold_per_min: stat(q, "goldEarned") / minutes,
+            damage_per_min: stat(q, "totalDamageDealtToChampions") / minutes,
+            vision_per_min: stat(q, "visionScore") / minutes,
+            deaths: stat(q, "deaths") as u64,
+            kill_part: 100.0 * (stat(q, "kills") + stat(q, "assists")) / team_sum(team, "kills").max(1.0),
+            damage_share: 100.0 * stat(q, "totalDamageDealtToChampions")
+                / team_sum(team, "totalDamageDealtToChampions").max(1.0),
+        }
+    };
+    let p = &participants[me];
+    let role = roles[me];
+    let team = &p["teamId"];
+    let rift = role != Role::Other;
+    let opponent = participants
+        .iter()
+        .zip(roles)
+        .position(|(q, r)| rift && *r == role && &q["teamId"] != team);
+    let mine = stats_of(p);
+    let scale = role.scale();
+    let mut points: Vec<(f64, ReviewPoint)> = Vec::new();
+    let mut add = |score: f64, key: &str, value: f64, other: f64, note: &str| {
+        points.push((score, ReviewPoint { key: key.to_string(), value, other, note: note.to_string() }));
+    };
+    if let Some((slope, reference)) = scale.cs.filter(|_| rift) {
+        add((slope * (mine.cs_per_min - reference)).clamp(-4.0, 10.0), "cs", mine.cs_per_min, reference, "");
+    }
+    if let Some(o) = opponent.map(|i| &participants[i]) {
+        // 50 % de vision en plus (ou en moins) que lui : 2 points ; un adversaire sous 0,6 par minute compte
+        // comme 0,6.
+        let theirs = stat(o, "visionScore") / minutes;
+        let score = (4.0 * (mine.vision_per_min - theirs) / theirs.max(0.6)).clamp(-5.0, 6.0);
+        add(score, "vision", mine.vision_per_min, theirs, "");
+        let (gold_gap, cs_gap) = (stat(p, "goldEarned") - stat(o, "goldEarned"), cs(p) - cs(o));
+        add((0.0311 * (gold_gap + 10.0 * cs_gap) / minutes).clamp(-5.0, 10.0), "lane", gold_gap, cs_gap, "");
+    }
+    let usual_part = match role {
+        Role::Jungle | Role::Support => 55.0,
+        Role::Other => 60.0,
+        _ => 45.0,
+    };
+    add(((mine.kill_part - usual_part) * 0.15).clamp(-6.0, 6.0), "kp", mine.kill_part, usual_part, "");
+    let deaths: Vec<f64> = participants.iter().map(|q| stat(q, "deaths")).collect();
+    let average = deaths.iter().sum::<f64>() / deaths.len().max(1) as f64;
+    let mine_deaths = stat(p, "deaths");
+    let note = if mine_deaths > 0.0 && deaths.iter().all(|d| *d <= mine_deaths) {
+        "most"
+    } else if deaths.iter().all(|d| *d >= mine_deaths) {
+        "fewest"
+    } else {
+        ""
+    };
+    let score = ((average - mine_deaths) * 1.2).clamp(-8.0, 6.0);
+    add(if score > 0.0 && mine.kill_part < 30.0 { 0.0 } else { score }, "deaths", mine_deaths, average, note);
+    let damage = stat(p, "totalDamageDealtToChampions");
+    let mates: Vec<f64> = participants
+        .iter()
+        .filter(|q| &q["teamId"] == team)
+        .map(|q| stat(q, "totalDamageDealtToChampions"))
+        .collect();
+    let above = mates.iter().filter(|d| **d > damage).count();
+    if above == 0 {
+        add(2.5 + (mine.damage_share - 25.0) * 0.1, "damage", mine.damage_share, 0.0, "team_most");
+    } else if !matches!(role, Role::Jungle | Role::Support) && mine.damage_share < 15.0 && above + 2 >= mates.len() {
+        add(-2.5 - (15.0 - mine.damage_share) * 0.1, "damage", mine.damage_share, 0.0, "team_least");
+    }
+    if matches!(role, Role::Jungle | Role::Support) {
+        // D'habitude, par 30 minutes : 3 pour un support, 2 pour un jungler.
+        let usual = if role == Role::Support { 3.0 } else { 2.0 } * minutes / 30.0;
+        let wards = stat(p, "visionWardsBoughtInGame");
+        add(((wards - usual) * 1.2).clamp(-4.0, 4.0), "control_wards", wards, usual, "");
+    }
+    if p["stats"]["firstBloodKill"].as_bool() == Some(true) {
+        add(2.2, "first_blood", 0.0, 0.0, "");
+    }
+    let turrets = stat(p, "turretKills");
+    if turrets >= 2.0 {
+        add(turrets, "turrets", turrets, 0.0, "");
+    }
+    points.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let good = points.iter().filter(|(score, _)| *score >= 2.0).take(3).map(|(_, point)| point.clone()).collect();
+    let bad = points.iter().rev().filter(|(score, _)| *score <= -2.0).take(3).map(|(_, point)| point.clone()).collect();
+    let totals = |team: &Value| {
+        let objectives = doc["teams"].as_array().into_iter().flatten().find(|t| &t["teamId"] == team);
+        let n = |key: &str| objectives.and_then(|t| t[key].as_u64()).unwrap_or(0);
+        TeamTotals {
+            kills: team_sum(team, "kills") as u64,
+            gold: team_sum(team, "goldEarned") as u64,
+            damage: team_sum(team, "totalDamageDealtToChampions") as u64,
+            vision: team_sum(team, "visionScore") as u64,
+            towers: n("towerKills"),
+            dragons: n("dragonKills"),
+            barons: n("baronKills"),
+            heralds: n("riftHeraldKills"),
+            grubs: n("hordeKills"),
+        }
+    };
+    let them = participants.iter().find(|q| &q["teamId"] != team).map_or(Value::Null, |q| q["teamId"].clone());
+    Review {
+        position: position_of(role).to_string(),
+        good,
+        bad,
+        mine,
+        opponent: opponent.map(|i| stats_of(&participants[i])),
+        opponent_id: opponent.and_then(|i| participants[i]["championId"].as_i64()).unwrap_or(0),
+        teams: [totals(team), totals(&them)],
+    }
+}
+
+/// Partie à deux équipes de 5 (Faille, ARAM) assez longue pour un bilan (pas une partie annulée).
+fn reviewable(doc: &Value) -> bool {
+    let players = doc["participants"].as_array().map_or(0, Vec::len);
+    players == 10 && doc["gameDuration"].as_f64().unwrap_or(0.0) >= 300.0
+}
+
 /// Les deux équipes d'une partie complète du client ; « toi » = le joueur de ton champion.
 pub fn match_from(doc: &Value, champion_id: i64) -> Option<MatchDetails> {
     let participants = doc["participants"].as_array()?;
@@ -680,7 +903,9 @@ pub fn match_from(doc: &Value, champion_id: i64) -> Option<MatchDetails> {
             players: players.into_iter().map(player).collect(),
         }
     };
-    Some(MatchDetails { game_id: doc["gameId"].as_i64()?, teams: [team(true), team(false)] })
+    let me = participants.iter().position(|p| p["championId"] == champion_id);
+    let review = me.filter(|_| reviewable(doc)).map(|me| review_of(doc, participants, &roles, me));
+    Some(MatchDetails { game_id: doc["gameId"].as_i64()?, teams: [team(true), team(false)], review })
 }
 
 /// Compte qui jouait ce champion dans cette partie (document complet du client, les 10 joueurs).
@@ -712,6 +937,12 @@ pub fn record_from(doc: &Value, puuid: Option<&str>, summoner_id: Option<u64>, c
         .or_else(|| participants.first().filter(|_| participants.len() == 1))?;
     let s = &me["stats"];
     let n = |key: &str| s[key].as_u64().unwrap_or(0);
+    let review = participants
+        .iter()
+        .position(|p| p["participantId"] == me["participantId"])
+        .filter(|_| reviewable(doc))
+        .map(|i| review_of(doc, participants, &roles(doc, participants), i));
+    let keys = |points: &[ReviewPoint]| points.iter().map(|point| point.key.clone()).collect::<Vec<_>>();
     Some(GameRecord {
         game_id: doc["gameId"].as_i64()?,
         puuid: puuid.unwrap_or_default().to_string(),
@@ -728,6 +959,8 @@ pub fn record_from(doc: &Value, puuid: Option<&str>, summoner_id: Option<u64>, c
         gold: n("goldEarned"),
         damage: n("totalDamageDealtToChampions"),
         vision: n("visionScore"),
+        strengths: review.as_ref().map(|r| keys(&r.good)).unwrap_or_default(),
+        weaknesses: review.as_ref().map(|r| keys(&r.bad)).unwrap_or_default(),
         ..Default::default()
     })
 }

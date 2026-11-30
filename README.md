@@ -465,6 +465,38 @@ nom et rang solo/duo actuel, score carry, KDA, dégâts aux champions (barre à 
 partie), or, CS, balises posées et objets. Pour le refermer : le bouton rouge « FERMER ✕ », Échap, ou un clic
 n'importe où ailleurs dans l'app. Le détail vient du client : il doit être lancé.
 
+**Bilan**, en haut du détail : pour toi, ou pour le joueur cherché quand sa partie vient du client (pas pour une
+partie lue sur OP.GG, ni pour les modes sans deux équipes de 5 comme l'Arena). Trois blocs côte à côte :
+
+- **Points forts** et **à travailler** (3 au plus chacun, du plus marquant au moins marquant), chacun avec son
+  chiffre et son repère :
+  - farm : CS par minute face au repère du score carry pour ton poste (5,3 en haut, 5,9 en jungle, 5,5 au
+    milieu, 6 en bas ; pas pour le support ni hors de la Faille) : point fort à 1 CS/min environ au-dessus,
+    à travailler à 1 CS/min en dessous ;
+  - vision par minute, face à ton adversaire direct (50 % de plus ou de moins ; un adversaire sous 0,6 par
+    minute compte comme 0,6) ;
+  - avance ou retard sur ton adversaire direct en fin de partie (or et CS, comme le couloir du score carry) ;
+  - participation aux kills, face à un repère approximatif : 45 % pour un joueur de couloir (de 42 à 46 % de
+    l'Argent au Diamant selon wecoach.gg), 55 % en jungle et en support, 60 % en ARAM ;
+  - morts, face à la moyenne des 10 joueurs (« le plus de morts de la partie »…) ; peu de morts ne compte pas
+    avec moins de 30 % de participation aux kills ;
+  - dégâts : le plus de ton équipe, ou moins de 15 % de ses dégâts en haut, au milieu ou en bas ;
+  - balises de contrôle (repère : 3 par 30 minutes en support, 2 en jungle), premier sang, 2 tours détruites
+    ou plus.
+- **Tes stats** : CS, or, dégâts et vision par minute, morts, participation aux kills et part des dégâts de ton
+  équipe, avec ta moyenne à ce poste dans les parties suivies par l'app (3 au moins ; pas pour un joueur
+  cherché) et les stats de ton adversaire direct. Ta colonne est en vert-bleu quand tu fais mieux que lui (que
+  ta moyenne, sans adversaire), en orange quand tu fais moins bien.
+- **Les équipes** : kills, or, dégâts, vision, tours, dragons, nashors, hérauts et larves de chaque équipe, de
+  part et d'autre d'une barre partagée (bleu : ton équipe, orange : en face) ; une ligne à 0 des deux côtés
+  n'est pas montrée.
+
+Il n'y a pas de moyennes par poste publiques et fiables (OP.GG ne les donne pas) : le bilan compare donc avec
+ton adversaire direct, le reste de la partie et ta propre moyenne. Sur ta dernière partie, en grand au salon,
+il tient en une ligne : son point fort et ce qui est à travailler (les deux premiers d'un côté s'il n'y a rien
+de l'autre ; tout le bilan au survol, la date exacte au survol de « il y a … »). Seulement pour les parties
+enregistrées à partir de la version 0.10.29, avec ses points dans `historique.jsonl`.
+
 Le score carry (0 à 100) classe les 10 joueurs : médaille d'or avec une étoile pour le meilleur score,
 d'argent et de bronze pour les 2e et 3e, et l'icône de leur champion dans un cadre épais de la même
 couleur ; les autres ont leur place dans un rond. Comme sur dpm.lol, « MVP » marque le meilleur de
@@ -611,7 +643,7 @@ Quand une partie est trouvée, une notification Windows le signale. L'app n'acce
 - `src-tauri/src/opgg.rs` : appel au service d'OP.GG et lecture de sa réponse.
 - `src-tauri/src/search.rs` : recherche d'un joueur (client ou OP.GG) pour afficher son salon, page d'un
   champion et page d'un poste (OP.GG).
-- `src-tauri/src/history.rs` : fichier d'historique et stats.
+- `src-tauri/src/history.rs` : fichier d'historique et stats, score carry et bilan d'une partie.
 - `src-tauri/src/settings.rs` : réglages.
 - `src-tauri/src/lib.rs` : fenêtre, icône près de l'horloge, mises à jour, boucle qui prévient
   l'interface quand l'état change.
