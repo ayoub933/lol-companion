@@ -2083,7 +2083,10 @@ function fillCard(card, player, ready, everyone) {
     el("span", "pb-champ", [upper(player.champion), player.me && el("span", "pb-me", "TOI")]),
     el("span", "pb-name", name),
   );
-  card.querySelector(".pb-info").replaceChildren(...panelInfo(player));
+  // Rang, champion, saison et préférés (traits entre eux), ou un message (mode streamer, pas de saison…).
+  const info = panelInfo(player);
+  card.querySelector(".pb-info").replaceChildren(...info);
+  card.querySelector(".pb-info").classList.toggle("stats", info.length > 2);
   card.classList.toggle("profile-link", Boolean(!player.me && (player.riotId || player.puuid)));
   card.title = card.classList.contains("profile-link") ? `Voir le profil de ${player.riotId || "ce joueur"}` : "";
   card.onclick = card.classList.contains("profile-link") ? () => searchPlayer(player.riotId, "", player.puuid) : null;
