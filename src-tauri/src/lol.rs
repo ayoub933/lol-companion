@@ -476,6 +476,8 @@ pub struct Assets {
     spell_paths: Arc<Mutex<HashMap<i64, String>>>,
     /// Parties déjà ouvertes en détail : (partie, ton champion) → les deux équipes.
     matches: Arc<Mutex<HashMap<(i64, i64), history::MatchDetails>>>,
+    /// Repères du bilan (joueurs de tes parties), chargés et complétés par le Tracker.
+    references: Arc<Mutex<history::References>>,
     /// Nom de chaque champion d'après le client, lus une fois (salon d'un joueur cherché).
     champion_names: Arc<Mutex<HashMap<i64, String>>>,
     /// Chemins des icônes des compétences de chaque champion déjà demandé (build de la sélection).
@@ -591,6 +593,7 @@ impl Assets {
             perk_paths: Arc::default(),
             spell_paths: Arc::default(),
             matches: Arc::default(),
+            references: Arc::default(),
             champion_names: Arc::default(),
             abilities: Arc::default(),
             images: Arc::default(),
@@ -708,10 +711,11 @@ impl Assets {
             Some(resp) => resp.json::<Value>().await.ok(),
             None => None,
         };
-        let mut details = doc
-            .as_ref()
-            .and_then(|doc| history::match_from(doc, champion_id))
-            .ok_or("Le client n'a pas donné le détail de cette partie.")?;
+        let details = {
+            let references = self.references.lock().unwrap();
+            doc.as_ref().and_then(|doc| history::match_from(doc, champion_id, &references))
+        };
+        let mut details = details.ok_or("Le client n'a pas donné le détail de cette partie.")?;
         for player in details.teams.iter_mut().flat_map(|team| team.players.iter_mut()) {
             if player.puuid.is_empty() {
                 continue;
@@ -1492,6 +1496,9 @@ pub struct Tracker {
     owners_checked: Option<String>,
     /// Parties sans compte déjà essayées en vain depuis le démarrage du client.
     owners_skip: usize,
+    /// Parties de ta liste que le client n'a pas données pour les repères : nombre d'échecs (3 au plus, compteur
+    /// remis à zéro à son prochain démarrage).
+    references_failed: HashMap<i64, u8>,
     /// Ton champion, ton poste et ton adversaire à la fin de la sélection, pour l'historique.
     last_pick: Option<(i64, String, Option<i64>, Option<Form>)>,
     game: Option<CurrentGame>,
@@ -1539,6 +1546,7 @@ type ImportKey = (i64, String, String, Option<i64>, Option<Form>);
 impl Tracker {
     /// `data_dir` : dossier de l'historique.
     pub fn new(assets: Assets, data_dir: PathBuf) -> Self {
+        *assets.references.lock().unwrap() = history::References::load(data_dir.clone());
         Self {
             http: assets.http.clone(),
             assets,
@@ -1558,6 +1566,7 @@ impl Tracker {
             page_set: None,
             owners_checked: None,
             owners_skip: 0,
+            references_failed: HashMap::new(),
             last_pick: None,
             game: None,
             finished: None,
@@ -1631,6 +1640,7 @@ impl Tracker {
                 self.summoner_level = me["summonerLevel"].as_u64();
                 self.puuid = me["puuid"].as_str().map(str::to_string);
                 self.summoner_id = me["summonerId"].as_u64();
+                self.assets.references.lock().unwrap().set_account(self.puuid.as_deref());
             }
         }
         // Rang et dernières parties : relus à la connexion, au retour à l'accueil ou au salon,
@@ -1657,6 +1667,10 @@ impl Tracker {
             && self.assign_owners(&base, &password).await
         {
             self.owners_checked.clone_from(&self.puuid);
+        }
+        // Repères du bilan : les joueurs de tes dernières parties, lues 5 par 5, aux mêmes moments.
+        if self.puuid.is_some() && matches!(phase.as_str(), "None" | "Lobby") {
+            self.fill_references(&base, &password).await;
         }
         // Classement d'OP.GG pour tes champions du moment, hors sélection et partie (en sélection, il sert aux bans).
         let lobby = !matches!(phase.as_str(), "ChampSelect" | "GameStart" | "InProgress" | "Reconnect");
@@ -3466,6 +3480,45 @@ impl Tracker {
         }
     }
 
+    /// Repères du bilan : les parties de ta liste du client pas encore lues (files de
+    /// history::counts_for_references), 5 par tour. Chaque partie lue ajoute ses 9 autres joueurs.
+    async fn fill_references(&mut self, base: &str, password: &str) {
+        let Some(puuid) = self.puuid.clone() else {
+            return;
+        };
+        let batch: Vec<(i64, i64)> = {
+            let references = self.assets.references.lock().unwrap();
+            self.recent_records
+                .iter()
+                .filter(|g| g.puuid == puuid && history::counts_for_references(g.queue_id))
+                .filter(|g| !references.has(&puuid, g.game_id))
+                .filter(|g| self.references_failed.get(&g.game_id).copied().unwrap_or(0) < 3)
+                .take(5)
+                .map(|g| (g.game_id, g.champion_id))
+                .collect()
+        };
+        let mut read = 0;
+        for (game_id, champion_id) in batch {
+            match self.get(&format!("{base}/lol-match-history/v1/games/{game_id}"), Some(password)).await {
+                Some(doc) => read += usize::from(self.assets.references.lock().unwrap().add(&puuid, &doc, champion_id)),
+                None => *self.references_failed.entry(game_id).or_default() += 1,
+            }
+        }
+        if read > 0 {
+            self.references_changed(&puuid, &format!("{read} partie(s) lue(s)"));
+        }
+    }
+
+    /// Repères complétés : enregistrés, et les détails de parties déjà ouverts seront refaits avec eux.
+    fn references_changed(&self, puuid: &str, what: &str) {
+        let references = self.assets.references.lock().unwrap();
+        match references.save() {
+            Ok(()) => eprintln!("[repères] {what} ; joueurs par poste : {}", references.summary(puuid)),
+            Err(e) => eprintln!("[repères] {e}"),
+        }
+        self.assets.matches.lock().unwrap().clear();
+    }
+
     /// Partie finie : ses stats exactes arrivent dans l'historique du client un peu après la fin.
     /// On réessaie toutes les 5 secondes, 20 minutes au plus.
     async fn record_finished(&mut self, base: &str, password: &str) {
@@ -3531,6 +3584,18 @@ impl Tracker {
         if let Some(id) = game.opponent_id {
             record.opponent_id = id;
             record.opponent = self.champ(base, password, id).await.name;
+        }
+        // Son bilan avec les repères d'avant elle, puis ses joueurs dans les repères.
+        let review = history::review_for(&doc, record.champion_id, &self.assets.references.lock().unwrap());
+        if let Some(review) = review {
+            record.strengths = review.good.iter().map(|point| point.key.clone()).collect();
+            record.weaknesses = review.bad.iter().map(|point| point.key.clone()).collect();
+        }
+        if let Some(puuid) = self.puuid.clone() {
+            let added = self.assets.references.lock().unwrap().add(&puuid, &doc, record.champion_id);
+            if added {
+                self.references_changed(&puuid, &format!("partie {} ajoutée", record.game_id));
+            }
         }
         let line = format!(
             "[historique] partie {} enregistrée : {} {}, {}/{}/{}, {} CS",
@@ -3612,6 +3677,7 @@ impl Tracker {
         self.page_set = None;
         self.owners_checked = None;
         self.owners_skip = 0;
+        self.references_failed.clear();
         self.last_phase = None;
         self.rune_import = None;
         self.spell_names.clear();

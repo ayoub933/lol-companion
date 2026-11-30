@@ -466,36 +466,50 @@ partie), or, CS, balises posées et objets. Pour le refermer : le bouton rouge �
 n'importe où ailleurs dans l'app. Le détail vient du client : il doit être lancé.
 
 **Bilan**, en haut du détail : pour toi, ou pour le joueur cherché quand sa partie vient du client (pas pour une
-partie lue sur OP.GG, ni pour les modes sans deux équipes de 5 comme l'Arena). Trois blocs côte à côte :
+partie lue sur OP.GG, ni pour les modes sans deux équipes de 5 comme l'Arena). Il compare la partie aux
+**repères de ton poste** : les joueurs de ce poste dans tes parties (voir plus bas). Trois blocs côte à côte :
 
-- **Points forts** et **à travailler** (3 au plus chacun, du plus marquant au moins marquant), chacun avec son
-  chiffre et son repère :
-  - farm : CS par minute face au repère du score carry pour ton poste (5,3 en haut, 5,9 en jungle, 5,5 au
-    milieu, 6 en bas ; pas pour le support ni hors de la Faille) : point fort à 1 CS/min environ au-dessus,
-    à travailler à 1 CS/min en dessous ;
-  - vision par minute, face à ton adversaire direct (50 % de plus ou de moins ; un adversaire sous 0,6 par
-    minute compte comme 0,6) ;
-  - avance ou retard sur ton adversaire direct en fin de partie (or et CS, comme le couloir du score carry) ;
-  - participation aux kills, face à un repère approximatif : 45 % pour un joueur de couloir (de 42 à 46 % de
-    l'Argent au Diamant selon wecoach.gg), 55 % en jungle et en support, 60 % en ARAM ;
-  - morts, face à la moyenne des 10 joueurs (« le plus de morts de la partie »…) ; peu de morts ne compte pas
-    avec moins de 30 % de participation aux kills ;
-  - dégâts : le plus de ton équipe, ou moins de 15 % de ses dégâts en haut, au milieu ou en bas ;
-  - balises de contrôle (repère : 3 par 30 minutes en support, 2 en jungle), premier sang, 2 tours détruites
-    ou plus.
-- **Tes stats** : CS, or, dégâts et vision par minute, morts, participation aux kills et part des dégâts de ton
-  équipe, avec ta moyenne à ce poste dans les parties suivies par l'app (3 au moins ; pas pour un joueur
-  cherché) et les stats de ton adversaire direct. Ta colonne est en vert-bleu quand tu fais mieux que lui (que
-  ta moyenne, sans adversaire), en orange quand tu fais moins bien.
+- **Points forts** et **à travailler** (3 au plus chacun, du plus marquant au moins marquant) : ce qui s'écarte
+  d'au moins un écart-type de la moyenne de ton poste, au-dessus ou en dessous (mieux que 84 % de ces joueurs
+  environ, ou moins bien que 84 % d'entre eux), avec ton chiffre et leur moyenne (« Farm : 8,1 CS/min ·
+  moyenne des mids : 6,9 ») :
+  - CS par minute (pas pour le support), vision par minute et balises de contrôle, sur la Faille ;
+  - participation aux kills, part des dégâts de ton équipe (« le plus de dégâts de ton équipe » si c'est le
+    cas), morts (« le moins / le plus de morts de la partie » si c'est le cas) ;
+  - avance ou retard sur ton adversaire direct en fin de partie (or, et CS comptés 10 pièces d'or), comparé à
+    l'écart habituel à ton poste (pas à une moyenne : à ton poste, les repères sont tes adversaires directs,
+    dont l'écart est l'inverse du tien) ;
+  - tours détruites et premier sang, seulement en point fort.
+- **Tes stats** : CS, or, dégâts et vision par minute, morts, participation aux kills, part des dégâts de ton
+  équipe et balises de contrôle, à côté de la moyenne de ton poste (colonne « MOYENNE ») et des stats de ton
+  adversaire direct. Ta colonne est en vert-bleu à un écart-type ou plus au-dessus de la moyenne, en orange à
+  un écart-type ou plus en dessous (moins de morts : vert-bleu).
 - **Les équipes** : kills, or, dégâts, vision, tours, dragons, nashors, hérauts et larves de chaque équipe, de
   part et d'autre d'une barre partagée (bleu : ton équipe, orange : en face) ; une ligne à 0 des deux côtés
   n'est pas montrée.
 
-Il n'y a pas de moyennes par poste publiques et fiables (OP.GG ne les donne pas) : le bilan compare donc avec
-ton adversaire direct, le reste de la partie et ta propre moyenne. Sur ta dernière partie, en grand au salon,
-il tient en une ligne : son point fort et ce qui est à travailler (les deux premiers d'un côté s'il n'y a rien
-de l'autre ; tout le bilan au survol, la date exacte au survol de « il y a … »). Seulement pour les parties
-enregistrées à partir de la version 0.10.29, avec ses points dans `historique.jsonl`.
+**Repères** : OP.GG ne donne pas de moyennes de CS, de vision ou de participation par poste ou par rang (seulement
+% de victoires, pick, bans et KDA) ; l'app les tire donc de tes parties. Chaque partie complète du client donne
+les stats des 10 joueurs : l'app garde, pour chaque poste, les **100 derniers joueurs** de tes parties (toi
+exclu), des joueurs de ton niveau et de ta région ; l'ARAM a les siens, à part. Chaque partie ajoute ton
+adversaire direct à ton poste et 2 joueurs (un allié, un adversaire) à chacun des autres ; au-delà de 100, le
+plus ancien sort, et les repères suivent ton niveau et la méta du moment. Seulement les files où les chiffres
+se comparent : normales, classées, partie rapide et Clash sur la Faille, et l'ARAM (pas l'URF, le Swiftplay…).
+
+- Au départ, l'app relit les parties de ta liste du client (20 au plus), 5 par 5, à l'accueil ou au salon
+  seulement (jamais en sélection ni en partie) ; une partie que le client ne donne pas est réessayée 3 fois,
+  puis au prochain démarrage du client. Ensuite, chaque partie enregistrée y ajoute ses joueurs, sans demande
+  de plus. Le terminal note chaque ajout (« [repères] 5 partie(s) lue(s) ; joueurs par poste : top 29,
+  jungle 32… »).
+- Il faut au moins 10 joueurs à un poste pour en tirer des repères ; avant, le bilan le dit. Ta partie n'est
+  jamais dans ses propres repères.
+- Mémoire : environ 90 octets par joueur, une cinquantaine de Ko une fois plein (600 joueurs par compte) ; le
+  fichier `reperes.json` fait alors environ 80 Ko. Aucune demande à Internet.
+
+Sur ta dernière partie, en grand au salon, le bilan tient en une ligne : son point fort et ce qui est à
+travailler (les deux premiers d'un côté s'il n'y a rien de l'autre ; tout le bilan au survol, la date exacte au
+survol de « il y a … »). Seulement pour les parties enregistrées à partir de la version 0.10.29, avec ses points
+dans `historique.jsonl`.
 
 Le score carry (0 à 100) classe les 10 joueurs : médaille d'or avec une étoile pour le meilleur score,
 d'argent et de bronze pour les 2e et 3e, et l'icône de leur champion dans un cadre épais de la même
@@ -537,6 +551,7 @@ client : l'app relit chaque partie dans le client, 5 par 5, à l'accueil ou au s
 Fichiers, dans `%APPDATA%\com.perso.lol-companion\` :
 - `historique.jsonl` : une ligne par partie, avec le compte qui l'a jouée ;
 - `derniere-partie.json` : la dernière partie complète, telle que le client l'a donnée ;
+- `reperes.json` : les repères du bilan (les 100 derniers joueurs de chaque poste dans tes parties, par compte) ;
 - `reglages.json` : tes réglages.
 
 ## Rechercher un joueur ou un champion
@@ -643,7 +658,7 @@ Quand une partie est trouvée, une notification Windows le signale. L'app n'acce
 - `src-tauri/src/opgg.rs` : appel au service d'OP.GG et lecture de sa réponse.
 - `src-tauri/src/search.rs` : recherche d'un joueur (client ou OP.GG) pour afficher son salon, page d'un
   champion et page d'un poste (OP.GG).
-- `src-tauri/src/history.rs` : fichier d'historique et stats, score carry et bilan d'une partie.
+- `src-tauri/src/history.rs` : fichier d'historique et stats, score carry, bilan d'une partie et ses repères.
 - `src-tauri/src/settings.rs` : réglages.
 - `src-tauri/src/lib.rs` : fenêtre, icône près de l'horloge, mises à jour, boucle qui prévient
   l'interface quand l'état change.

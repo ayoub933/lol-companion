@@ -849,33 +849,49 @@ function matchRow(p, most, duration, title) {
 
 // ---------- Bilan d'une partie ----------
 
-// Une phrase par point du bilan (voir review_of dans history.rs) : le constat, puis son chiffre de repère.
-// « ton » devient « son » pour le joueur cherché.
-function reviewText({ key, value, other, note }, good) {
+// Les joueurs d'un poste, pour « moyenne des mids ».
+const REVIEW_GROUPS = {
+  top: "tops",
+  jungle: "junglers",
+  mid: "mids",
+  adc: "ADC",
+  support: "supports",
+  aram: "joueurs d'ARAM",
+};
+// Sur la Faille (vision, balises et CS n'ont pas de sens en ARAM).
+const onRift = (review) => Boolean(review.position) && review.position !== "aram";
+
+// Une phrase par point du bilan (voir review_of dans history.rs) : le constat, puis la moyenne des joueurs de ce
+// poste dans tes parties. « ton » devient « son » pour le joueur cherché.
+function reviewText({ key, value, other, note }, good, review) {
   const your = viewing ? "son" : "ton";
-  const deaths = plural(value, "mort");
+  const average = (text) => `moyenne des ${REVIEW_GROUPS[review.position] ?? "joueurs"} : ${text}`;
+  const percent = (n) => `${Math.round(n)} %`;
   switch (key) {
     case "cs":
-      return [`Farm : ${decimal(value)} CS/min`, `repère du poste : ${decimal(other)}`];
+      return [`Farm : ${decimal(value)} CS/min`, average(decimal(other))];
     case "vision":
-      return [`${good ? "Plus" : "Moins"} de vision que ${your} adversaire direct`, `${decimal(value)}/min contre ${decimal(other)}`];
+      return [`Vision : ${decimal(value)}/min`, average(decimal(other))];
     case "lane":
       return [`${good ? "Devant" : "Derrière"} ${your} adversaire direct`, `${signed(value)} d'or · ${signed(other)} CS`];
     case "kp":
-      return [`Participation aux kills : ${Math.round(value)} %`, `repère : ~${other} %`];
-    case "deaths":
-      if (note === (good ? "fewest" : "most")) return [`Le ${good ? "moins" : "plus"} de morts de la partie`, deaths];
-      return [good ? "Peu de morts" : "Beaucoup de morts", `${deaths} · moyenne de la partie : ${decimal(other)}`];
+      return [`Participation aux kills : ${percent(value)}`, average(percent(other))];
+    case "deaths": {
+      const most = note === (good ? "fewest" : "most");
+      const text = most ? `Le ${good ? "moins" : "plus"} de morts de la partie` : good ? "Peu de morts" : "Beaucoup de morts";
+      return [text, `${plural(value, "mort")} · ${average(decimal(other))}`];
+    }
     case "damage":
-      return good
-        ? [`Le plus de dégâts de ${your} équipe`, `${Math.round(value)} % des dégâts`]
-        : ["Peu de dégâts", `${Math.round(value)} % des dégâts de ${your} équipe`];
+      return [
+        note === "team_most" && good ? `Le plus de dégâts de ${your} équipe` : `Part des dégâts : ${percent(value)}`,
+        note === "team_most" && good ? `${percent(value)} · ${average(percent(other))}` : average(percent(other)),
+      ];
     case "control_wards":
-      return [`${good ? "Balises" : "Peu de balises"} de contrôle : ${value}`, `repère : ~${Math.max(1, Math.round(other))}`];
+      return [`${good ? "Balises" : "Peu de balises"} de contrôle : ${value}`, average(decimal(other))];
     case "first_blood":
       return ["Premier sang", ""];
     case "turrets":
-      return [`${value} tours détruites`, ""];
+      return [value > 1 ? `${value} tours détruites` : `${value} tour détruite`, average(decimal(other))];
     default:
       return [key, ""];
   }
@@ -896,23 +912,9 @@ const reviewShort = (key, good) =>
   : key === "deaths" ? (good ? "Peu de morts" : "Trop de morts")
   : REVIEW_SHORT[key] ?? key;
 
-// Tes moyennes à ce poste, dans les parties suivies par l'app (3 au moins), pour comparer.
-function averageAt(position) {
-  const totals = lastState?.history?.roles?.find((r) => r.position === position)?.totals;
-  if (!totals || totals.games < 3) return null;
-  const minutes = Math.max(totals.duration / 60, 1);
-  return {
-    games: totals.games,
-    csPerMin: totals.cs / minutes,
-    goldPerMin: totals.gold / minutes,
-    damagePerMin: totals.damage / minutes,
-    visionPerMin: totals.vision / minutes,
-    deaths: totals.deaths / totals.games,
-  };
-}
-
-// Bilan d'une partie du client, pour toi ou le joueur cherché : points forts et à travailler, ses stats face à
-// son adversaire direct (et à ta moyenne au même poste), puis les deux équipes. Rien pour une partie d'OP.GG.
+// Bilan d'une partie du client, pour toi ou le joueur cherché : points forts et à travailler, ses stats face aux
+// joueurs du même poste dans tes parties et à son adversaire direct, puis les deux équipes. Rien pour une partie
+// d'OP.GG.
 function renderReview(review, game) {
   $("match-review").hidden = !review;
   if (!review) return $("match-review").replaceChildren();
@@ -922,13 +924,17 @@ function renderReview(review, game) {
 function reviewPoints(review) {
   const list = (points, good) =>
     el("ul", "rv-points", points.map((point) => {
-      const [text, sub] = reviewText(point, good);
+      const [text, sub] = reviewText(point, good, review);
       return el("li", good ? "good" : "bad", [el("span", "rv-text", text), sub && el("span", "rv-sub", sub)]);
     }));
   const empty = !review.good.length && !review.bad.length;
+  // Sans repères : pas assez de joueurs de ce poste dans tes parties (ou un mode qui n'en a pas).
+  const missing = review.reference
+    ? "Une partie dans la moyenne : rien ne sort du lot."
+    : "Pas encore de repères pour ce poste : il faut au moins 10 joueurs de ce poste dans tes parties (lues au salon).";
   return el("div", "rv-box rv-summary", [
     el("div", "rv-head", "BILAN"),
-    empty && el("p", "rv-even", "Une partie dans la moyenne : rien ne sort du lot."),
+    empty && el("p", "rv-even", missing),
     review.good.length > 0 && el("div", "rv-label good", "POINTS FORTS"),
     review.good.length > 0 && list(review.good, true),
     review.bad.length > 0 && el("div", "rv-label bad", "À TRAVAILLER"),
@@ -936,44 +942,51 @@ function reviewPoints(review) {
   ]);
 }
 
-// Tes stats de la partie, ta moyenne au poste et celles de ton adversaire direct. Ta colonne est en couleur :
-// mieux ou moins bien que ton adversaire (ou que ta moyenne, sans adversaire).
+// Tes stats de la partie, la moyenne des joueurs du même poste dans tes parties et les stats de ton adversaire
+// direct. Ta colonne est en couleur à un écart-type ou plus de la moyenne, comme les points du bilan.
 function reviewStats(review, game) {
   const mine = review.mine;
   const them = review.opponent;
-  const average = viewing ? null : averageAt(review.position);
+  const reference = review.reference;
   const percent = (value) => `${Math.round(value)} %`;
+  const rift = onRift(review);
   const rows = [
     ["CS/min", "csPerMin", decimal],
     ["Or/min", "goldPerMin", whole],
     ["Dégâts/min", "damagePerMin", whole],
-    review.position && ["Vision/min", "visionPerMin", decimal],
+    rift && ["Vision/min", "visionPerMin", decimal],
     ["Morts", "deaths", String, decimal],
     ["Participation", "killPart", percent],
     ["Part des dégâts", "damageShare", percent],
+    rift && ["Balises de contrôle", "controlWards", String, decimal],
   ].filter(Boolean);
   const compare = (key, value) => {
-    const other = them ? them[key] : average?.[key];
-    if (other == null || Math.abs(value - other) <= 0.05 * Math.abs(other)) return "";
-    return (key === "deaths" ? value < other : value > other) ? " better" : " worse";
+    const sd = reference?.sd[key];
+    if (!sd) return "";
+    const gap = (value - reference.mean[key]) / sd;
+    if (Math.abs(gap) < 1) return "";
+    return (key === "deaths" ? gap < 0 : gap > 0) ? " better" : " worse";
   };
   const head = el("div", "rv-row rv-cols", [
     el("span", "", ""),
     el("span", "", viewing ? [champIcon(game.championId, "")] : "TOI"),
-    average && el("span", "", "TA MOY."),
+    reference && el("span", "", "MOYENNE"),
     them && el("span", "", [champIcon(review.opponentId, "")]),
   ]);
-  const table = el("div", `rv-table cols-${2 + Boolean(average) + Boolean(them)}`, [
+  const table = el("div", `rv-table cols-${2 + Boolean(reference) + Boolean(them)}`, [
     head,
     ...rows.map(([label, key, format, averageFormat]) =>
       el("div", "rv-row", [
         el("span", "rv-key", label),
         el("span", `rv-me${compare(key, mine[key])}`, format(mine[key])),
-        average && el("span", "rv-avg", average[key] == null ? "—" : (averageFormat ?? format)(average[key])),
+        reference && el("span", "rv-avg", (averageFormat ?? format)(reference.mean[key])),
         them && el("span", "rv-them", format(them[key])),
       ])),
   ]);
-  if (average) table.title = `Ta moyenne à ce poste sur les ${average.games} parties suivies par l'app.`;
+  if (reference) {
+    const who = REVIEW_GROUPS[review.position] ?? "joueurs";
+    table.title = `Moyenne : les ${reference.players} derniers ${who} de tes parties (sans celle-ci). En couleur, un écart-type ou plus au-dessus (vert-bleu) ou en dessous (orange) de leur moyenne.`;
+  }
   return el("div", "rv-box", [el("div", "rv-head", viewing ? "SES STATS" : "TES STATS"), table]);
 }
 
@@ -985,7 +998,7 @@ function reviewTeams(review) {
     ["Kills", "kills", String],
     ["Or", "gold", kilo],
     ["Dégâts", "damage", kilo],
-    review.position && ["Vision", "vision", String],
+    onRift(review) && ["Vision", "vision", String],
     ["Tours", "towers", String],
     ["Dragons", "dragons", String],
     ["Nashor", "barons", String],
