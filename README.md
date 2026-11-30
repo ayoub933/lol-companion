@@ -670,8 +670,16 @@ Quand une partie est trouvée, une notification Windows le signale. L'app n'acce
 
 ## Où est quoi
 
-- `src-tauri/src/lol.rs` : lecture du lockfile, appels au client (LCU) et à la partie (port 2999),
-  imports, aide au choix, rangs, enregistrement des parties.
+- `src-tauri/src/lol/` : tout ce qui parle au client LoL et à la partie en cours, rangé par fonction :
+  - `mod.rs` : l'état envoyé à l'interface et la boucle qui interroge le client (toutes les 1 à 3 s) ;
+  - `client.rs` : lecture du lockfile et requêtes au client (LCU) ;
+  - `assets.rs` : icônes, illustrations, objets et noms anglais gardés en mémoire, détail d'une partie, amis ;
+  - `champions.rs` : champions, sorts et postes, classement des postes et duels (OP.GG), formes de Kayn ;
+  - `select.rs` : sélection des champions (import des runes, sorts et objets, équipes, aperçu) ;
+  - `advice.rs` : aide au choix (contres, partenaires, tes meilleurs choix, bans) ;
+  - `game.rs` : partie en cours (port 2999 : joueurs, saisons OP.GG, groupes, joueurs déjà croisés) ;
+  - `build.rs` : build en partie (prochain achat, besoins contre l'équipe d'en face, panneau des objets) ;
+  - `profile.rs` : rang, LP, dernières parties, enregistrement des parties et repères du bilan.
 - `src-tauri/src/opgg.rs` : appel au service d'OP.GG et lecture de sa réponse.
 - `src-tauri/src/search.rs` : recherche d'un joueur (client ou OP.GG) pour afficher son salon, page d'un
   champion et page d'un poste (OP.GG).

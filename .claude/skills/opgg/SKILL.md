@@ -1,6 +1,6 @@
 ---
 name: opgg
-description: Fiche sur les données d'OP.GG (serveur MCP) : outils, champs, arrondis, limites. À lire avant d'ajouter ou de modifier une fonction qui lit OP.GG (src-tauri/src/opgg.rs, search.rs, lol.rs).
+description: Fiche sur les données d'OP.GG (serveur MCP) : outils, champs, arrondis, limites. À lire avant d'ajouter ou de modifier une fonction qui lit OP.GG (src-tauri/src/opgg.rs, search.rs, lol/).
 user-invocable: false
 ---
 
