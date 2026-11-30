@@ -467,7 +467,10 @@ n'importe où ailleurs dans l'app. Le détail vient du client : il doit être la
 
 **Bilan**, en haut du détail : pour toi, ou pour le joueur cherché quand sa partie vient du client (pas pour une
 partie lue sur OP.GG, ni pour les modes sans deux équipes de 5 comme l'Arena). Il compare la partie aux
-**repères de ton poste** : les joueurs de ce poste dans tes parties (voir plus bas). Trois blocs côte à côte :
+**repères de ton poste** : les joueurs de ce poste dans tes parties (voir plus bas). Après chaque partie, dès
+qu'elle est enregistrée (« Mise à jour… » sur la carte du dernier match), son détail s'ouvre tout seul sur ton
+salon, une fois ; pas si tu regardes autre chose (un joueur cherché, une autre partie) ni si une sélection a
+commencé. Il se referme comme les autres (FERMER, Échap ou un clic à côté). Trois blocs côte à côte :
 
 - **Points forts** et **à travailler** (3 au plus chacun, du plus marquant au moins marquant) : ce qui s'écarte
   d'au moins un écart-type de la moyenne de ton poste, au-dessus ou en dessous (mieux que 84 % de ces joueurs

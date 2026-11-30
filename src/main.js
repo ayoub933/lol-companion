@@ -766,6 +766,22 @@ function closeMatch() {
   markOpenGame();
 }
 
+// Partie qui vient d'être enregistrée (« Mise à jour… », puis une nouvelle dernière partie) : son détail et son
+// bilan s'ouvrent d'eux-mêmes, une fois, sur ton salon, si rien d'autre n'y est ouvert (joueur cherché, autre
+// partie). Une sélection qui commence entre-temps l'emporte : la carte du dernier match garde le bilan.
+let recordingFrom; // dernière partie connue quand l'enregistrement a commencé ; undefined hors enregistrement
+function openRecordedGame(state, lobby) {
+  const last = state.history?.last;
+  if (state.recording) {
+    if (recordingFrom === undefined) recordingFrom = last?.gameId ?? null;
+    return;
+  }
+  if (recordingFrom === undefined) return;
+  const before = recordingFrom;
+  recordingFrom = undefined;
+  if (last && last.gameId !== before && lobby && !viewing && !openGame) openMatch(last);
+}
+
 function matchStatus(text) {
   $("match-status").hidden = !text;
   $("match-status").textContent = text;
@@ -2468,6 +2484,7 @@ function render(state) {
   const shown = viewing ? { riotId: viewing.riotId, summonerLevel: viewing.level, profile: viewing.profile, searched: viewing } : state;
   renderPlayer(shown, lobby);
   renderHistory(shown, lobby);
+  openRecordedGame(state, lobby);
   renderStats(state, lobby && !viewing);
   renderLp(state.profile, lobby && !viewing && Boolean(state.profile));
   renderSelection(viewing || champView || roleView ? null : state.runes);
