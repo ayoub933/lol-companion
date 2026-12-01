@@ -648,7 +648,7 @@ fn details_from(doc: &Value, game_id: i64, riot_id: &str) -> Option<history::Mat
         sides.swap(0, 1);
     }
     let [first, second]: [history::MatchTeam; 2] = sides.try_into().ok()?;
-    Some(history::MatchDetails { game_id, teams: [first, second], review: None })
+    Some(history::MatchDetails { game_id, teams: [first, second], review: None, early: false })
 }
 
 fn player_from(p: &Value) -> history::MatchPlayer {

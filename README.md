@@ -483,10 +483,18 @@ n'importe où ailleurs dans l'app. Le détail vient du client : il doit être la
 
 **Bilan**, en haut du détail : pour toi, ou pour le joueur cherché quand sa partie vient du client (pas pour une
 partie lue sur OP.GG, ni pour les modes sans deux équipes de 5 comme l'Arena). Il compare la partie aux
-**repères de ton poste** : les joueurs de ce poste dans tes parties (voir plus bas). Après chaque partie, dès
-qu'elle est enregistrée (« Mise à jour… » sur la carte du dernier match), son détail s'ouvre tout seul sur ton
-salon, une fois ; pas si tu regardes autre chose (un joueur cherché, une autre partie) ni si une sélection a
-commencé. Il se referme comme les autres (FERMER, Échap ou un clic à côté). Trois blocs côte à côte :
+**repères de ton poste** : les joueurs de ce poste dans tes parties (voir plus bas).
+
+**Après chaque partie**, son détail s'ouvre tout seul sur ton salon, une fois, dès la fin : pendant l'écran
+d'honneur ou l'écran de fin du client. Il montre d'abord les stats de l'écran de fin du client (les 10 joueurs,
+KDA, dégâts, or, CS, balises, objets), car l'historique du client n'a la partie que quelques minutes plus tard.
+Le score carry et le bilan arrivent quand l'app a enregistré la partie (« Mise à jour… » sur la carte du dernier
+match, qui montre déjà la partie) : le détail encore ouvert se complète alors de lui-même, avec tes LP. Si
+l'écran de fin n'a pas pu être lu, le détail s'ouvre à l'enregistrement. Il ne s'ouvre pas si tu regardes autre
+chose (un joueur cherché, une autre partie), et une sélection qui commence le referme. Il se referme comme les
+autres (FERMER, Échap ou un clic à côté).
+
+Le bilan tient en trois blocs côte à côte :
 
 - **Points forts** et **à travailler** (3 au plus chacun, du plus marquant au moins marquant) : ce qui s'écarte
   d'au moins un écart-type de la moyenne de ton poste, au-dessus ou en dessous (mieux que 84 % de ces joueurs

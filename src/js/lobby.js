@@ -169,8 +169,11 @@ function renderHistory(state, show) {
   if (!show) return;
   const games = state.profile?.matches ?? [];
   const local = state.history?.last;
-  // Une partie que l'app vient d'enregistrer peut manquer encore dans la liste du client.
-  const featured = local && !(games[0]?.date >= local.date) ? local : games[0];
+  // Une partie que l'app vient d'enregistrer peut manquer encore dans la liste du client. Celle qui vient de finir
+  // n'a d'abord que les stats de l'écran de fin du client (endOfGame), le temps que l'app l'enregistre.
+  const known = local && !(games[0]?.date >= local.date) ? local : games[0];
+  const end = state.endOfGame;
+  const featured = end && !(known && (known.gameId === end.gameId || known.date >= end.date)) ? end : known;
   const rows = games.filter((g) => g.gameId !== featured?.gameId).slice(0, featured ? 9 : 10);
   $("history-empty").hidden = Boolean(featured || rows.length || state.recording);
   $("history-empty").textContent = state.profile ? "Aucune partie récente." : "Lecture de ton historique…";

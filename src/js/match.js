@@ -28,12 +28,18 @@ function smallIcon(url, className) {
 // un nouveau clic sur la même partie le referme.
 function openMatch(game) {
   if (openGame?.gameId === game.gameId) return closeMatch();
-  openGame = game;
   const panel = $("match");
   panel.hidden = false;
   panel.classList.remove("unroll");
   void panel.offsetWidth; // relance l'animation
   panel.classList.add("unroll");
+  showMatch(game);
+}
+
+// En-tête de la partie, puis ses joueurs et son bilan lus dans le client. `again` : la même partie, mieux connue
+// (enregistrée par l'app après l'écran de fin) ; ce qui est affiché reste jusqu'à la réponse.
+function showMatch(game, again = false) {
+  openGame = game;
   $("match-result").textContent = game.win ? "VICTOIRE" : "DÉFAITE";
   $("match-result").className = `result${game.win ? "" : " lost"}`;
   $("match-lp").replaceChildren(...[lpBadge(game.lpChange, "big")].filter(Boolean));
@@ -46,10 +52,12 @@ function openMatch(game) {
   );
   const date = new Date(game.date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
   $("match-meta").textContent = [queueName(game), clock(game.duration), ago(ended(game)), date].join(" · ");
-  $("match-teams").replaceChildren();
-  renderReview(null);
   const opgg = viewing?.source === "opgg";
-  matchStatus(opgg ? "Lecture de la partie sur OP.GG…" : "Lecture de la partie dans le client…");
+  if (!again) {
+    $("match-teams").replaceChildren();
+    renderReview(null);
+    matchStatus(opgg ? "Lecture de la partie sur OP.GG…" : "Lecture de la partie dans le client…");
+  }
   markOpenGame();
   const request = opgg
     ? invoke("searched_match_details", { gameId: game.gameId })
@@ -65,12 +73,21 @@ function closeMatch() {
   markOpenGame();
 }
 
-// Partie qui vient d'être enregistrée (« Mise à jour… », puis une nouvelle dernière partie) : son détail et son
-// bilan s'ouvrent d'eux-mêmes, une fois, sur ton salon, si rien d'autre n'y est ouvert (joueur cherché, autre
-// partie). Une sélection qui commence entre-temps l'emporte : la carte du dernier match garde le bilan.
+// Partie qui vient de finir : son détail s'ouvre de lui-même, une fois, sur ton salon, si rien d'autre n'y est
+// ouvert (joueur cherché, autre partie). D'abord avec les stats de l'écran de fin du client (endOfGame), là dès la
+// fin ; puis, s'il est encore ouvert, il se complète (LP, score carry, bilan) quand l'app enregistre la partie,
+// quelques minutes plus tard (« Mise à jour… »). Sans écran de fin lu, il s'ouvre à l'enregistrement. Une
+// sélection qui commence entre-temps l'emporte : la carte du dernier match garde le bilan.
 let recordingFrom; // dernière partie connue quand l'enregistrement a commencé ; undefined hors enregistrement
+let endShown = null; // partie dont le détail s'est déjà ouvert de lui-même
 function openRecordedGame(state, lobby) {
   const last = state.history?.last;
+  const free = lobby && !viewing && !openGame;
+  const end = state.endOfGame;
+  if (end && end.gameId !== endShown) {
+    endShown = end.gameId;
+    if (free) openMatch(end);
+  }
   if (state.recording) {
     if (recordingFrom === undefined) recordingFrom = last?.gameId ?? null;
     return;
@@ -78,7 +95,9 @@ function openRecordedGame(state, lobby) {
   if (recordingFrom === undefined) return;
   const before = recordingFrom;
   recordingFrom = undefined;
-  if (last && last.gameId !== before && lobby && !viewing && !openGame) openMatch(last);
+  if (!last || last.gameId === before) return;
+  if (openGame?.gameId === last.gameId) showMatch(last, true);
+  else if (free && last.gameId !== endShown) openMatch(last);
 }
 
 function matchStatus(text) {
@@ -109,16 +128,20 @@ function clickable(node, game) {
 
 // Les deux équipes côte à côte ; les barres de dégâts se comparent sur toute la partie.
 function renderMatch(details, game) {
-  matchStatus("");
+  // Partie qui vient de finir, pas encore dans l'historique du client : les stats de son écran de fin.
+  matchStatus(details.early ? "Stats de l'écran de fin du client : score carry et bilan dès que l'historique a la partie." : "");
   const players = details.teams.flatMap((team) => team.players);
   const most = Math.max(1, ...players.map((p) => p.damage));
   renderReview(details.review, game);
-  $("match-teams").replaceChildren(...details.teams.map((team, i) => matchTeam(team, i === 0, most, game.duration)));
+  $("match-teams").replaceChildren(
+    ...details.teams.map((team, i) => matchTeam(team, i === 0, most, game.duration, details.early)),
+  );
 }
 
-function matchTeam(team, ours, most, duration) {
+// `early` : sans score carry (voir renderMatch).
+function matchTeam(team, ours, most, duration, early) {
   const sum = (key) => team.players.reduce((total, p) => total + p[key], 0);
-  const best = Math.min(...team.players.map((p) => p.place));
+  const best = early ? 0 : Math.min(...team.players.map((p) => p.place));
   const score = viewing?.source === "opgg" ? "OP.GG" : "CARRY";
   const labels = ["JOUEUR", score, "KDA", "DÉGÂTS", "OR", "CS", "BALISES", "OBJETS"].map((text) => el("span", "", text));
   return el("div", `mteam ${ours ? "us" : "them"}`, [
@@ -128,12 +151,12 @@ function matchTeam(team, ours, most, duration) {
       el("span", "tot", `${sum("kills")} / ${sum("deaths")} / ${sum("assists")} · ${kilo(sum("gold"))} d'or`),
     ]),
     el("div", "mrow labels", labels),
-    ...team.players.map((p) => matchRow(p, most, duration, p.place === best ? (team.win ? "MVP" : "ACE") : null)),
+    ...team.players.map((p) => matchRow(p, most, duration, p.place === best ? (team.win ? "MVP" : "ACE") : null, early)),
   ]);
 }
 
 // Un joueur : champion et niveau, sorts, runes, nom et rang, KDA, dégâts, or, CS, balises, objets.
-function matchRow(p, most, duration, title) {
+function matchRow(p, most, duration, title, early) {
   const champion = el("div", "mchamp", [champIcon(p.championId, ""), el("span", "lvl", p.level)]);
   const spells = el("div", "mstack", p.spells.map((id) => smallIcon(iconUrl(`spell-${id}`), "micon")));
   const runes = el("div", "mstack", [
@@ -150,9 +173,9 @@ function matchRow(p, most, duration, title) {
   const fill = el("span");
   fill.style.width = `${(p.damage / most) * 100}%`;
   const minutes = Math.max(duration / 60, 1);
-  return el("div", `mrow${p.me ? " me" : ""}${p.place <= 3 ? ` p${p.place}` : ""}`, [
+  return el("div", `mrow${p.me ? " me" : ""}${!early && p.place <= 3 ? ` p${p.place}` : ""}`, [
     el("div", "mcell-group", [champion, spells, runes, who]),
-    carryCell(p, title),
+    early ? el("div", "mcarry", [el("span", "muted", "—")]) : carryCell(p, title),
     el("div", "mpair", [el("span", "v", `${p.kills}/${p.deaths}/${p.assists}`), el("span", "k", `${kda(p.kills, p.deaths, p.assists)} KDA`)]),
     el("div", "mpair", [el("span", "v", whole(p.damage)), el("span", "mbar", [fill])]),
     el("span", "mnum", kilo(p.gold)),

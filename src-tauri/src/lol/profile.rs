@@ -117,6 +117,8 @@ pub(super) struct Finished {
     pub(super) give_up: Instant,
     /// Partie classée déjà dans l'historique : jusqu'à quand attendre que ton rang la compte (voir LP_WAIT).
     pub(super) lp_until: Option<Instant>,
+    /// La partie d'après l'écran de fin du client, en attendant l'historique (voir read_end_of_game).
+    pub(super) end: Option<history::GameRecord>,
 }
 
 impl Tracker {
@@ -307,6 +309,42 @@ impl Tracker {
             Err(e) => eprintln!("[repères] {e}"),
         }
         self.assets.matches.lock().unwrap().clear();
+    }
+
+    /// Écran de fin du client : ses stats sont là dès la fin de la partie, l'historique ne l'a que quelques minutes
+    /// plus tard. En attendant, ton salon montre la partie avec elles (Snapshot::end_of_game, et son détail par
+    /// Assets::match_details). Lues une fois.
+    pub(super) async fn read_end_of_game(&mut self, base: &str, password: &str) {
+        let Some(game) = self.finished.as_ref().filter(|finished| finished.end.is_none()).map(|f| f.game.clone()) else {
+            return;
+        };
+        let Some(block) = self.get(&format!("{base}/lol-end-of-game/v1/eog-stats-block"), Some(password)).await else {
+            return;
+        };
+        let length = block["gameLength"].as_u64().unwrap_or(0);
+        if block["gameId"].as_i64() != Some(game.game_id) || length < REMAKE_SECONDS {
+            return;
+        }
+        let Some(doc) = history::doc_from_end_of_game(&block, game.queue_id) else {
+            return;
+        };
+        let Some(mut record) = history::record_from(&doc, self.puuid.as_deref(), self.summoner_id, game.champion_id) else {
+            return;
+        };
+        record.champion = self.champ(base, password, record.champion_id).await.name;
+        record.position.clone_from(&game.position);
+        if game.skin_id / 1000 == record.champion_id {
+            record.skin_id = game.skin_id;
+        }
+        if let Some(id) = game.opponent_id {
+            record.opponent_id = id;
+            record.opponent = self.champ(base, password, id).await.name;
+        }
+        eprintln!("[historique] partie {} : stats de l'écran de fin lues, en attendant l'historique", game.game_id);
+        *self.assets.end_of_game.lock().unwrap() = Some(doc);
+        if let Some(finished) = &mut self.finished {
+            finished.end = Some(record);
+        }
     }
 
     /// Partie finie : ses stats exactes arrivent dans l'historique du client un peu après la fin.

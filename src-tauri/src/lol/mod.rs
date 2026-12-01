@@ -64,6 +64,9 @@ pub struct Snapshot {
     pub history: Option<history::Overview>,
     /// true pendant la récupération des stats de la partie qui vient de finir.
     pub recording: bool,
+    /// Pendant cette récupération : la partie d'après l'écran de fin du client, s'il a été lu.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub end_of_game: Option<history::GameRecord>,
     /// Nouvelle version de l'app à installer (ajoutée par lib.rs).
     pub update: Option<String>,
 }
@@ -306,9 +309,12 @@ impl Tracker {
         // Fin de partie : on va chercher ses stats exactes dans l'historique du client.
         if let Some(game) = self.game.take_if(|_| !in_game) {
             let now = Instant::now();
-            self.finished = Some(Finished { game, next_try: now, give_up: now + RECORD_TIMEOUT, lp_until: None });
+            self.finished = Some(Finished { game, next_try: now, give_up: now + RECORD_TIMEOUT, lp_until: None, end: None });
         }
         self.record_finished(&base, &password).await;
+        if matches!(phase.as_str(), "PreEndOfGame" | "EndOfGame") {
+            self.read_end_of_game(&base, &password).await;
+        }
 
         Snapshot {
             client_found: true,
@@ -323,6 +329,7 @@ impl Tracker {
             game,
             history: self.history.overview(self.puuid.as_deref()),
             recording: self.finished.is_some(),
+            end_of_game: self.finished.as_ref().and_then(|finished| finished.end.clone()),
             update: None,
         }
     }

@@ -3,12 +3,13 @@
 //! l'a donnée (derniere-partie.json). Les repères du bilan (reperes.json) : les joueurs de tes parties.
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet},
     fs,
     io::Write,
     path::PathBuf,
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 const FILE: &str = "historique.jsonl";
@@ -289,6 +290,10 @@ pub struct MatchDetails {
     /// Bilan du joueur dont c'est la partie (toi, ou le joueur cherché) ; seulement avec la partie du client.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub review: Option<Review>,
+    /// D'après l'écran de fin du client (voir `doc_from_end_of_game`), en attendant l'historique : sans bilan, et
+    /// sans score carry à montrer (il y manque les objectifs).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub early: bool,
 }
 
 /// Bilan d'une partie pour un joueur : ses points forts et à travailler, ses stats face aux repères de son poste
@@ -1207,7 +1212,93 @@ pub fn match_from(doc: &Value, champion_id: i64, references: &References) -> Opt
     let me = participants.iter().position(|p| p["championId"] == champion_id);
     let pool = references.current();
     let review = me.filter(|_| reviewable(doc)).map(|me| review_of(doc, participants, &roles, me, pool));
-    Some(MatchDetails { game_id: doc["gameId"].as_i64()?, teams: [team(true), team(false)], review })
+    Some(MatchDetails { game_id: doc["gameId"].as_i64()?, teams: [team(true), team(false)], review, early: false })
+}
+
+/// Stats de l'écran de fin du client (/lol-end-of-game/v1/eog-stats-block), là dès la fin de la partie, mises au
+/// format de l'historique (voir `match_from`), qui n'a la partie que quelques minutes plus tard. Chaque joueur y a
+/// ses compteurs en capitales (CHAMPIONS_KILLED…) ; il n'y a ni les objectifs des équipes ni le premier sang.
+/// `queue_id` : la file, que l'écran de fin ne donne pas en chiffre.
+pub fn doc_from_end_of_game(block: &Value, queue_id: i64) -> Option<Value> {
+    let mut participants = Vec::new();
+    let mut identities = Vec::new();
+    for team in block["teams"].as_array()? {
+        let team_id = team["teamId"].as_i64()?;
+        for p in team["players"].as_array()? {
+            let s = &p["stats"];
+            let n = |key: &str| s[key].as_u64().unwrap_or(0);
+            let id = participants.len() + 1;
+            let mut stats = json!({
+                "win": team["isWinningTeam"].as_bool().unwrap_or(n("WIN") > 0),
+                "kills": n("CHAMPIONS_KILLED"),
+                "deaths": n("NUM_DEATHS"),
+                "assists": n("ASSISTS"),
+                "totalMinionsKilled": n("MINIONS_KILLED"),
+                "neutralMinionsKilled": n("NEUTRAL_MINIONS_KILLED"),
+                "goldEarned": n("GOLD_EARNED"),
+                "totalDamageDealtToChampions": n("TOTAL_DAMAGE_DEALT_TO_CHAMPIONS"),
+                "visionScore": n("VISION_SCORE"),
+                "wardsPlaced": n("WARD_PLACED"),
+                "wardsKilled": n("WARD_KILLED"),
+                "visionWardsBoughtInGame": n("VISION_WARDS_BOUGHT_IN_GAME"),
+                "turretKills": n("TURRETS_KILLED"),
+                "damageDealtToObjectives": n("TOTAL_DAMAGE_DEALT_TO_OBJECTIVES"),
+                "champLevel": n("LEVEL"),
+                "perk0": n("PERK0"),
+                "perkSubStyle": n("PERK_SUB_STYLE"),
+            });
+            for (k, item) in p["items"].as_array().into_iter().flatten().take(7).enumerate() {
+                stats[format!("item{k}")] = item.clone();
+            }
+            let position = ["detectedTeamPosition", "selectedPosition"]
+                .iter()
+                .find_map(|key| p[*key].as_str().filter(|position| !position.is_empty()))
+                .unwrap_or_default();
+            let lane = match position {
+                "UTILITY" => "BOTTOM",
+                other => other,
+            };
+            participants.push(json!({
+                "participantId": id,
+                "teamId": team_id,
+                "championId": p["championId"],
+                "spell1Id": p["spell1Id"],
+                "spell2Id": p["spell2Id"],
+                "stats": stats,
+                "timeline": { "lane": lane },
+            }));
+            let text = |keys: &[&str]| keys.iter().find_map(|key| p[*key].as_str().filter(|text| !text.is_empty())).unwrap_or_default();
+            identities.push(json!({
+                "participantId": id,
+                "player": {
+                    "puuid": p["puuid"],
+                    "summonerId": p["summonerId"],
+                    "gameName": text(&["riotIdGameName", "gameName", "summonerName"]),
+                    "tagLine": text(&["riotIdTagLine", "tagLine"]),
+                },
+            }));
+        }
+    }
+    if participants.is_empty() {
+        return None;
+    }
+    let length = block["gameLength"].as_i64().unwrap_or(0);
+    let map = match block["gameMode"].as_str().unwrap_or_default() {
+        "CLASSIC" | "URF" | "ARURF" => 11,
+        "ARAM" => 12,
+        _ => 0,
+    };
+    // Début de la partie, à peu près : maintenant moins sa durée.
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+    Some(json!({
+        "gameId": block["gameId"],
+        "gameCreation": now - length * 1000,
+        "gameDuration": length,
+        "queueId": queue_id,
+        "mapId": map,
+        "participants": participants,
+        "participantIdentities": identities,
+    }))
 }
 
 /// Compte qui jouait ce champion dans cette partie (document complet du client, les 10 joueurs).

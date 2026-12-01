@@ -40,6 +40,9 @@ pub struct Assets {
     pub(super) matches: Arc<Mutex<HashMap<(i64, i64), history::MatchDetails>>>,
     /// Repères du bilan (joueurs de tes parties), chargés et complétés par le Tracker.
     pub(super) references: Arc<Mutex<history::References>>,
+    /// Partie qui vient de finir, d'après l'écran de fin du client (au format de l'historique), en attendant que
+    /// l'historique l'ait (voir Tracker::read_end_of_game).
+    pub(super) end_of_game: Arc<Mutex<Option<Value>>>,
     /// Nom de chaque champion d'après le client, lus une fois (salon d'un joueur cherché).
     champion_names: Arc<Mutex<HashMap<i64, String>>>,
     /// Chemins des icônes des compétences de chaque champion déjà demandé (build de la sélection).
@@ -156,6 +159,7 @@ impl Assets {
             spell_paths: Arc::default(),
             matches: Arc::default(),
             references: Arc::default(),
+            end_of_game: Arc::default(),
             champion_names: Arc::default(),
             abilities: Arc::default(),
             images: Arc::default(),
@@ -273,11 +277,18 @@ impl Assets {
             Some(resp) => resp.json::<Value>().await.ok(),
             None => None,
         };
+        // Partie qui vient de finir, pas encore dans l'historique : les stats de l'écran de fin du client.
+        let early = doc.is_none();
+        let doc = doc.or_else(|| self.end_of_game.lock().unwrap().clone().filter(|doc| doc["gameId"] == game_id));
         let details = {
             let references = self.references.lock().unwrap();
             doc.as_ref().and_then(|doc| history::match_from(doc, champion_id, &references))
         };
         let mut details = details.ok_or("Le client n'a pas donné le détail de cette partie.")?;
+        if early {
+            details.early = true;
+            details.review = None;
+        }
         for player in details.teams.iter_mut().flat_map(|team| team.players.iter_mut()) {
             if player.puuid.is_empty() {
                 continue;
@@ -287,7 +298,10 @@ impl Assets {
                 .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
                 .map(|stats| rank_in(&stats, "RANKED_SOLO_5x5"));
         }
-        self.matches.lock().unwrap().insert((game_id, champion_id), details.clone());
+        // Celle de l'écran de fin sera remplacée par celle de l'historique : pas gardée.
+        if !early {
+            self.matches.lock().unwrap().insert((game_id, champion_id), details.clone());
+        }
         Ok(details)
     }
 
