@@ -117,8 +117,17 @@ pub(super) struct Finished {
     pub(super) give_up: Instant,
     /// Partie classée déjà dans l'historique : jusqu'à quand attendre que ton rang la compte (voir LP_WAIT).
     pub(super) lp_until: Option<Instant>,
-    /// La partie d'après l'écran de fin du client, en attendant l'historique (voir read_end_of_game).
-    pub(super) end: Option<history::GameRecord>,
+    /// Écran de fin du client déjà lu (voir read_end_of_game).
+    pub(super) end_read: bool,
+}
+
+/// File classée de la partie (pour ses LP), d'après son numéro de file.
+fn ranked_queue(queue_id: i64) -> Option<&'static str> {
+    match queue_id {
+        420 => Some("RANKED_SOLO_5x5"),
+        440 => Some("RANKED_FLEX_SR"),
+        _ => None,
+    }
 }
 
 impl Tracker {
@@ -312,12 +321,16 @@ impl Tracker {
     }
 
     /// Écran de fin du client : ses stats sont là dès la fin de la partie, l'historique ne l'a que quelques minutes
-    /// plus tard. En attendant, ton salon montre la partie avec elles (Snapshot::end_of_game, et son détail par
-    /// Assets::match_details). Lues une fois.
+    /// plus tard. La page de fin de partie s'ouvre avec elles (Snapshot::end_game, et ses joueurs par
+    /// Assets::match_details). Lues une fois ; en classée, les LP dès que ton rang compte la partie.
     pub(super) async fn read_end_of_game(&mut self, base: &str, password: &str) {
-        let Some(game) = self.finished.as_ref().filter(|finished| finished.end.is_none()).map(|f| f.game.clone()) else {
+        let Some(game) = self.finished.as_ref().map(|finished| finished.game.clone()) else {
             return;
         };
+        if self.finished.as_ref().is_some_and(|finished| finished.end_read) {
+            self.read_end_lp(base, password, &game).await;
+            return;
+        }
         let Some(block) = self.get(&format!("{base}/lol-end-of-game/v1/eog-stats-block"), Some(password)).await else {
             return;
         };
@@ -342,8 +355,26 @@ impl Tracker {
         }
         eprintln!("[historique] partie {} : stats de l'écran de fin lues, en attendant l'historique", game.game_id);
         *self.assets.end_of_game.lock().unwrap() = Some(doc);
+        self.end_game = Some(record);
         if let Some(finished) = &mut self.finished {
-            finished.end = Some(record);
+            finished.end_read = true;
+        }
+        self.read_end_lp(base, password, &game).await;
+    }
+
+    /// LP de la page de fin de partie, sans attendre l'historique : ton rang maintenant moins celui du début de la
+    /// partie, dès qu'il la compte (une victoire ou une défaite de plus).
+    async fn read_end_lp(&mut self, base: &str, password: &str, game: &CurrentGame) {
+        if self.end_game.as_ref().is_none_or(|end| end.lp_change.is_some()) {
+            return;
+        }
+        let (Some(queue), Some(before)) = (ranked_queue(game.queue_id), game.lp_before.as_ref().filter(|r| ladder(r).is_some())) else {
+            return;
+        };
+        let stats = self.get(&format!("{base}/lol-ranked/v1/current-ranked-stats"), Some(password)).await;
+        let after = stats.map(|stats| rank_in(&stats, queue)).filter(|after| counted(before, after));
+        if let (Some(after), Some(end)) = (after, &mut self.end_game) {
+            end.lp_change = lp_gap(before, &after);
         }
     }
 
@@ -376,12 +407,7 @@ impl Tracker {
         // Classée : LP gagnés ou perdus = tes LP maintenant moins ceux du début de la partie, une fois que
         // ton rang compte la partie (une victoire ou une défaite de plus). D'habitude c'est déjà le cas
         // quand elle arrive dans l'historique ; sinon on l'attend un peu.
-        let queue = match record.queue_id {
-            420 => Some("RANKED_SOLO_5x5"),
-            440 => Some("RANKED_FLEX_SR"),
-            _ => None,
-        };
-        if let (Some(queue), Some(before)) = (queue, game.lp_before.as_ref().filter(|r| ladder(r).is_some())) {
+        if let (Some(queue), Some(before)) = (ranked_queue(record.queue_id), game.lp_before.as_ref().filter(|r| ladder(r).is_some())) {
             let stats = self.get(&format!("{base}/lol-ranked/v1/current-ranked-stats"), Some(password)).await;
             let after = stats.map(|stats| rank_in(&stats, queue));
             match after.filter(|after| counted(before, after)) {
@@ -401,6 +427,7 @@ impl Tracker {
         self.finished = None;
         if record.duration < REMAKE_SECONDS {
             eprintln!("[historique] partie {} annulée (remake) : pas enregistrée", game.game_id);
+            self.end_game = None;
             return;
         }
         record.champion = self.champ(base, password, record.champion_id).await.name;
@@ -435,6 +462,8 @@ impl Tracker {
             record.assists,
             record.cs
         );
+        // La page de fin de partie passe à la partie enregistrée (LP s'ils manquaient, bilan complet).
+        self.end_game = Some(record.clone());
         match self.history.add(record, &doc) {
             Ok(()) => {
                 eprintln!("{line}");

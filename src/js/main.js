@@ -31,13 +31,15 @@ function render(state) {
   // Salon : seulement hors sélection et hors partie (la place y sert à autre chose). Celui d'un joueur cherché
   // s'affiche sur tous les écrans, même client fermé (OP.GG), sans tes LP ni tes stats.
   const lobby = !champView && !roleView && (Boolean(viewing) || (found && screen === "lobby"));
-  if (!lobby && openGame) closeMatch();
+  // Partie qui vient de finir : sa page à la place de ton salon (js/end.js).
+  const end = lobby && !viewing ? endGameOf(state) : null;
+  if ((!lobby || end) && openGame) closeMatch();
   const shown = viewing ? { riotId: viewing.riotId, summonerLevel: viewing.level, profile: viewing.profile, searched: viewing } : state;
-  renderPlayer(shown, lobby);
-  renderHistory(shown, lobby);
-  openRecordedGame(state, lobby);
-  renderStats(state, lobby && !viewing);
-  renderLp(state.profile, lobby && !viewing && Boolean(state.profile));
+  renderPlayer(shown, lobby && !end);
+  renderHistory(shown, lobby && !end);
+  renderStats(state, lobby && !viewing && !end);
+  renderLp(state.profile, lobby && !viewing && !end && Boolean(state.profile));
+  renderEnd(end, state.recording);
   renderSelection(viewing || champView || roleView ? null : state.runes);
   // App par-dessus le jeu (Ctrl+X) : les 10 joueurs en cartes à la place de l'écran de partie.
   const panel = panelOpen && !viewing && !champView && !roleView ? state.game : null;
@@ -65,7 +67,9 @@ let shownScale = "";
 function layout() {
   const width = document.documentElement.clientWidth;
   const height = window.innerHeight;
-  const view = !$("role-page").hidden
+  const view = !$("end-page").hidden
+    ? "end"
+    : !$("role-page").hidden
     ? "role"
     : !$("panel-board").hidden
     ? "panel"
@@ -122,6 +126,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     .then((version) => ($("settings-title").textContent = `RÉGLAGES · v${version}`))
     .catch(() => {});
   $("match-close").addEventListener("click", closeMatch);
+  $("ep-close").addEventListener("click", closeEnd);
   // Réglages ou détail d'une partie ouverts : un clic ailleurs dans l'app les referme, sans rien déclencher
   // d'autre (un clic sur le bouton des réglages les referme aussi).
   document.addEventListener(
@@ -141,6 +146,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     if (event.key !== "Escape") return;
     if (!$("settings").hidden) $("settings").hidden = true;
     else if (openGame) closeMatch();
+    else if (!$("end-page").hidden) closeEnd();
     else if (roleView || champView?.role) goBack();
   });
   for (const input of settingInputs()) input.addEventListener("change", saveSettings);

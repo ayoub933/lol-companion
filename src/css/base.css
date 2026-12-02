@@ -430,6 +430,7 @@ body.board .top {
   gap: 10px;
 }
 body.board[data-view="lobby"] .top,
+body.board[data-view="end"] .top,
 body.board[data-view="champion"] .top,
 body.board[data-view="role"] .top,
 body.board[data-view="panel"] .top {

@@ -33,12 +33,6 @@ function openMatch(game) {
   panel.classList.remove("unroll");
   void panel.offsetWidth; // relance l'animation
   panel.classList.add("unroll");
-  showMatch(game);
-}
-
-// En-tête de la partie, puis ses joueurs et son bilan lus dans le client. `again` : la même partie, mieux connue
-// (enregistrée par l'app après l'écran de fin) ; ce qui est affiché reste jusqu'à la réponse.
-function showMatch(game, again = false) {
   openGame = game;
   $("match-result").textContent = game.win ? "VICTOIRE" : "DÉFAITE";
   $("match-result").className = `result${game.win ? "" : " lost"}`;
@@ -52,12 +46,10 @@ function showMatch(game, again = false) {
   );
   const date = new Date(game.date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
   $("match-meta").textContent = [queueName(game), clock(game.duration), ago(ended(game)), date].join(" · ");
+  $("match-teams").replaceChildren();
+  renderReview(null);
   const opgg = viewing?.source === "opgg";
-  if (!again) {
-    $("match-teams").replaceChildren();
-    renderReview(null);
-    matchStatus(opgg ? "Lecture de la partie sur OP.GG…" : "Lecture de la partie dans le client…");
-  }
+  matchStatus(opgg ? "Lecture de la partie sur OP.GG…" : "Lecture de la partie dans le client…");
   markOpenGame();
   const request = opgg
     ? invoke("searched_match_details", { gameId: game.gameId })
@@ -71,33 +63,6 @@ function closeMatch() {
   openGame = null;
   $("match").hidden = true;
   markOpenGame();
-}
-
-// Partie qui vient de finir : son détail s'ouvre de lui-même, une fois, sur ton salon, si rien d'autre n'y est
-// ouvert (joueur cherché, autre partie). D'abord avec les stats de l'écran de fin du client (endOfGame), là dès la
-// fin ; puis, s'il est encore ouvert, il se complète (LP, score carry, bilan) quand l'app enregistre la partie,
-// quelques minutes plus tard (« Mise à jour… »). Sans écran de fin lu, il s'ouvre à l'enregistrement. Une
-// sélection qui commence entre-temps l'emporte : la carte du dernier match garde le bilan.
-let recordingFrom; // dernière partie connue quand l'enregistrement a commencé ; undefined hors enregistrement
-let endShown = null; // partie dont le détail s'est déjà ouvert de lui-même
-function openRecordedGame(state, lobby) {
-  const last = state.history?.last;
-  const free = lobby && !viewing && !openGame;
-  const end = state.endOfGame;
-  if (end && end.gameId !== endShown) {
-    endShown = end.gameId;
-    if (free) openMatch(end);
-  }
-  if (state.recording) {
-    if (recordingFrom === undefined) recordingFrom = last?.gameId ?? null;
-    return;
-  }
-  if (recordingFrom === undefined) return;
-  const before = recordingFrom;
-  recordingFrom = undefined;
-  if (!last || last.gameId === before) return;
-  if (openGame?.gameId === last.gameId) showMatch(last, true);
-  else if (free && last.gameId !== endShown) openMatch(last);
 }
 
 function matchStatus(text) {

@@ -64,9 +64,10 @@ pub struct Snapshot {
     pub history: Option<history::Overview>,
     /// true pendant la récupération des stats de la partie qui vient de finir.
     pub recording: bool,
-    /// Pendant cette récupération : la partie d'après l'écran de fin du client, s'il a été lu.
+    /// Partie qui vient de finir, pour la page de fin de partie : d'après l'écran de fin du client, puis telle que
+    /// l'app l'a enregistrée ; jusqu'à la prochaine sélection.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub end_of_game: Option<history::GameRecord>,
+    pub end_game: Option<history::GameRecord>,
     /// Nouvelle version de l'app à installer (ajoutée par lib.rs).
     pub update: Option<String>,
 }
@@ -112,6 +113,8 @@ pub struct Tracker {
     last_pick: Option<(i64, String, Option<i64>, Option<Form>)>,
     game: Option<CurrentGame>,
     finished: Option<Finished>,
+    /// Partie qui vient de finir, pour la page de fin de partie (Snapshot::end_game).
+    end_game: Option<history::GameRecord>,
     /// Contenu du lockfile utilisé : s'il change, le client a redémarré.
     lockfile: String,
     /// (adresse, mot de passe) de l'API du client, tirés du lockfile.
@@ -179,6 +182,7 @@ impl Tracker {
             last_pick: None,
             game: None,
             finished: None,
+            end_game: None,
             lockfile: String::new(),
             lcu: None,
             last_phase: None,
@@ -309,11 +313,15 @@ impl Tracker {
         // Fin de partie : on va chercher ses stats exactes dans l'historique du client.
         if let Some(game) = self.game.take_if(|_| !in_game) {
             let now = Instant::now();
-            self.finished = Some(Finished { game, next_try: now, give_up: now + RECORD_TIMEOUT, lp_until: None, end: None });
+            self.finished = Some(Finished { game, next_try: now, give_up: now + RECORD_TIMEOUT, lp_until: None, end_read: false });
         }
         self.record_finished(&base, &password).await;
         if matches!(phase.as_str(), "PreEndOfGame" | "EndOfGame") {
             self.read_end_of_game(&base, &password).await;
+        }
+        // Une nouvelle sélection (ou partie) referme la page de fin de la précédente.
+        if in_game || phase == "ChampSelect" {
+            self.end_game = None;
         }
 
         Snapshot {
@@ -329,7 +337,7 @@ impl Tracker {
             game,
             history: self.history.overview(self.puuid.as_deref()),
             recording: self.finished.is_some(),
-            end_of_game: self.finished.as_ref().and_then(|finished| finished.end.clone()),
+            end_game: self.end_game.clone(),
             update: None,
         }
     }

@@ -285,10 +285,8 @@ impl Assets {
             doc.as_ref().and_then(|doc| history::match_from(doc, champion_id, &references))
         };
         let mut details = details.ok_or("Le client n'a pas donné le détail de cette partie.")?;
-        if early {
-            details.early = true;
-            details.review = None;
-        }
+        // Sans objectifs ni premier sang (voir doc_from_end_of_game) : le bilan s'en passe, le score carry non.
+        details.early = early;
         for player in details.teams.iter_mut().flat_map(|team| team.players.iter_mut()) {
             if player.puuid.is_empty() {
                 continue;

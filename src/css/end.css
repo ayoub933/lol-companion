@@ -1,0 +1,185 @@
+/* Page de fin de partie : le résultat et tes stats à gauche, les joueurs au milieu, le bilan à droite (colonnes du
+   salon) ; l'une sous l'autre si la fenêtre est étroite. */
+
+body[data-view="end"] main {
+  grid-template-columns: minmax(0, 1fr);
+}
+.end-page {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+body.board .end-page {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 4fr 5fr 3fr;
+}
+.ep-col {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* Sur le tableau de bord, chaque colonne va jusqu'en bas. */
+body.board .end-page > .card,
+body.board .ep-col > .card:last-child {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* ---------- Résultat ---------- */
+
+.ep-hero {
+  flex: none;
+  height: clamp(190px, 50cqw, 250px);
+}
+body.board .ep-hero {
+  height: clamp(190px, calc(var(--vh) * 0.32), 330px);
+}
+.ep-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.ep-result {
+  position: absolute;
+  left: 0;
+  bottom: 62px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ep-verdict {
+  padding: 6px 30px 3px 14px;
+  font-size: 42px;
+}
+.ep-wait {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  color: var(--text-2);
+  text-shadow: 0 1px 3px #000;
+}
+.ep-title {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 34px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ep-title .ally {
+  color: var(--accent-light);
+}
+.ep-title .enemy {
+  color: var(--enemy-text);
+}
+.ep-title small {
+  font-size: 14px;
+  color: var(--muted);
+}
+.ep-meta {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Tes stats, le bilan ---------- */
+
+/* Les titres sont ceux des cadres. */
+.end-page .rv-summary > .rv-head,
+#ep-stats .rv-head {
+  display: none;
+}
+#ep-stats .rv-box {
+  padding: 0;
+  background: none;
+}
+.ep-review {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ep-status,
+.ep-empty,
+.ep-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------- Les joueurs ---------- */
+
+.ep-teams {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ep-team {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ep-team-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 2px 3px;
+  border-bottom: 2px solid var(--accent);
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--accent-light);
+}
+.ep-team.enemy .ep-team-head {
+  border-color: var(--enemy);
+  color: var(--enemy-text);
+}
+.ep-outcome {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--victory);
+}
+.ep-outcome.lost {
+  color: var(--defeat);
+}
+.ep-sum {
+  margin-left: auto;
+  font-family: var(--body);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ep-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 58px 76px 46px 40px 66px;
+  gap: 5px;
+  align-items: center;
+  padding: 3px 5px;
+  background: var(--panel);
+}
+/* Toi : ta ligne aux couleurs de ton équipe, comme dans le détail d'une partie. */
+.ep-row.me {
+  background: linear-gradient(90deg, rgba(36, 86, 214, 0.45), var(--panel) 70%);
+}
+.ep-row .mcarry {
+  justify-content: flex-start;
+}

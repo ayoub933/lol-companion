@@ -290,8 +290,8 @@ pub struct MatchDetails {
     /// Bilan du joueur dont c'est la partie (toi, ou le joueur cherché) ; seulement avec la partie du client.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub review: Option<Review>,
-    /// D'après l'écran de fin du client (voir `doc_from_end_of_game`), en attendant l'historique : sans bilan, et
-    /// sans score carry à montrer (il y manque les objectifs).
+    /// D'après l'écran de fin du client (voir `doc_from_end_of_game`), en attendant l'historique : sans score carry
+    /// à montrer (il y manque les objectifs), et un bilan sans eux ni premier sang.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub early: bool,
 }

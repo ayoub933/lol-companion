@@ -427,6 +427,30 @@ Icônes : la rune clé et les deux voies de runes s'affichent avec leur icône, 
 donne pas est pris sur CommunityDragon (raw.communitydragon.org), qui reprend ses fichiers. Sans image,
 le nom s'affiche à la place.
 
+## Fin de partie
+
+Dès la fin d'une partie, pendant l'écran d'honneur ou l'écran de fin du client, une page **Fin de partie** prend la
+place de ton salon :
+
+- à gauche, le **résultat** sur l'illustration de ton skin : VICTOIRE ou DÉFAITE, tes LP gagnés ou perdus en classée
+  (« LP : en attente du client… » tant que ton rang ne compte pas encore la partie), ton champion contre ton
+  adversaire direct, la file, la durée ; dessous, **tes stats** (CS, or, dégâts et vision par minute, morts,
+  participation, part des dégâts, balises de contrôle) face à la moyenne des joueurs de ton poste et à ton
+  adversaire, comme dans le bilan (plus bas) ;
+- au milieu, **les joueurs** : les deux équipes avec leur résultat et leurs totaux, et pour chacun son champion et
+  son niveau, son nom et son rang, KDA, dégâts aux champions, CS, or et score carry ; un clic sur un nom ouvre son
+  profil ;
+- à droite, le **bilan** : points forts, à travailler, et les deux équipes chiffre par chiffre.
+
+Elle lit d'abord les stats de l'écran de fin du client, là dès la fin, car l'historique du client n'a la partie que
+quelques minutes plus tard. Il y manque les objectifs (tours, dragons, nashors…) et le premier sang : le score carry
+et ces lignes arrivent quand l'app a enregistré la partie, et la page se complète alors d'elle-même (avec tes LP
+s'ils manquaient encore). Si l'écran de fin n'a pas pu être lu, la page s'ouvre à l'enregistrement.
+
+Elle reste jusqu'au bouton rouge « SALON ✕ » (ou Échap), ou jusqu'à la sélection suivante ; une recherche passe
+devant, et la page revient quand tu en sors. La partie est aussi sur la carte du dernier match, déjà pendant son
+enregistrement (« Mise à jour… »).
+
 ## Après la partie : historique
 
 Peu après la fin (dès que le client l'a dans son historique), l'app lit la partie et l'enregistre :
@@ -484,15 +508,6 @@ n'importe où ailleurs dans l'app. Le détail vient du client : il doit être la
 **Bilan**, en haut du détail : pour toi, ou pour le joueur cherché quand sa partie vient du client (pas pour une
 partie lue sur OP.GG, ni pour les modes sans deux équipes de 5 comme l'Arena). Il compare la partie aux
 **repères de ton poste** : les joueurs de ce poste dans tes parties (voir plus bas).
-
-**Après chaque partie**, son détail s'ouvre tout seul sur ton salon, une fois, dès la fin : pendant l'écran
-d'honneur ou l'écran de fin du client. Il montre d'abord les stats de l'écran de fin du client (les 10 joueurs,
-KDA, dégâts, or, CS, balises, objets), car l'historique du client n'a la partie que quelques minutes plus tard.
-Le score carry et le bilan arrivent quand l'app a enregistré la partie (« Mise à jour… » sur la carte du dernier
-match, qui montre déjà la partie) : le détail encore ouvert se complète alors de lui-même, avec tes LP. Si
-l'écran de fin n'a pas pu être lu, le détail s'ouvre à l'enregistrement. Il ne s'ouvre pas si tu regardes autre
-chose (un joueur cherché, une autre partie), et une sélection qui commence le referme. Il se referme comme les
-autres (FERMER, Échap ou un clic à côté).
 
 Le bilan tient en trois blocs côte à côte :
 
@@ -706,7 +721,7 @@ Quand une partie est trouvée, une notification Windows le signale. L'app n'acce
   - `lobby` : salon ; `match` : détail d'une partie et son bilan ;
   - `select` : sélection des champions ; `game` : en partie ; `ctrlx` : l'app par-dessus le jeu (Ctrl+X) ;
   - `search` : barre de recherche, amis et champions proposés ; `role` : page d'un poste ; `champion` : page
-    d'un champion ; `settings` : réglages ;
+    d'un champion ; `settings` : réglages ; `end` : page de fin de partie ;
   - `js/main.js` : l'écran à afficher selon l'état (`render`), la taille de la fenêtre et le démarrage.
 - `src/fonts/` : les polices Barlow et Barlow Condensed de l'interface (licence SIL OFL 1.1, `OFL.txt`).
 - `src/roles/` : les icônes des 5 postes (boutons à côté de la recherche).

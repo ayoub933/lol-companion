@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="css/champion.css" />
     <link rel="stylesheet" href="css/ctrlx.css" />
     <link rel="stylesheet" href="css/role.css" />
+    <link rel="stylesheet" href="css/end.css" />
     <title>LoL Companion</title>
     <!-- Scripts par écran, dans cet ordre : main.js (démarrage) en dernier. -->
     <script src="js/common.js" defer></script>
@@ -26,6 +27,7 @@
     <script src="js/role.js" defer></script>
     <script src="js/champion.js" defer></script>
     <script src="js/settings.js" defer></script>
+    <script src="js/end.js" defer></script>
     <script src="js/main.js" defer></script>
   </head>
 
@@ -511,6 +513,42 @@
           <div class="gb" id="pb-gb"></div>
           <p class="empty-msg" id="pb-gb-empty" hidden></p>
           <div class="pb-gold" id="pb-gold" hidden></div>
+        </section>
+      </section>
+      <!-- Fin de partie (js/end.js) : dès la fin d'une partie, à la place du salon, jusqu'à « SALON ✕ » (ou Échap)
+           ou la prochaine sélection. Le résultat et tes stats, les joueurs, le bilan. -->
+      <section class="end-page" id="end-page" hidden aria-label="Fin de partie">
+        <div class="ep-col">
+          <section class="card hero ep-hero" aria-label="Résultat">
+            <div class="art" aria-hidden="true">
+              <span class="stripe blue-1"></span>
+              <span class="stripe blue-2"></span>
+              <span class="stripe blue-3"></span>
+              <img id="ep-art" alt="" hidden />
+            </div>
+            <span class="fade" aria-hidden="true"></span>
+            <button class="close-btn ep-close" id="ep-close" title="Revenir à ton salon (ou Échap)">
+              SALON<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" /></svg>
+            </button>
+            <div class="ep-result"><span class="result ep-verdict" id="ep-verdict"></span><span id="ep-lp"></span></div>
+            <div class="ep-title" id="ep-title"></div>
+            <div class="ep-meta kicker light" id="ep-meta"></div>
+          </section>
+          <section class="card" id="ep-stats">
+            <h2><span class="mark" aria-hidden="true"></span>TES STATS<span class="aside" id="ep-stats-aside"></span></h2>
+            <p class="ep-status" id="ep-status" hidden></p>
+            <div id="ep-stats-body"></div>
+          </section>
+        </div>
+        <section class="card" id="ep-players">
+          <h2><span class="mark" aria-hidden="true"></span>LES JOUEURS</h2>
+          <div class="ep-teams" id="ep-teams"></div>
+          <p class="ep-note" id="ep-note" hidden>Stats de l'écran de fin du client. Le score carry arrive quand l'app a
+            enregistré la partie (quelques minutes).</p>
+        </section>
+        <section class="card" id="ep-review">
+          <h2><span class="mark" aria-hidden="true"></span>BILAN</h2>
+          <div class="ep-review" id="ep-review-body"></div>
         </section>
       </section>
     </main>
