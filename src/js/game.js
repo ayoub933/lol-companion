@@ -307,12 +307,19 @@ function smurfMark(player) {
 }
 
 // OTP : il joue surtout ce champion (au moins 60 % de ses dernières parties). Pastille « OTP », vert vif.
+// OTP (« one-trick ») : il joue surtout ce champion. Plus de la moitié de ses parties classées de la saison (OP.GG,
+// 20 au moins), ou 60 % de ses dernières parties (recent.otp : saison pas encore lue, ou il s'y est mis depuis peu).
 function otpMark(player) {
   const recent = player.recent;
-  if (!recent?.otp) return null;
+  const season = player.season;
+  const champ = season?.champions.find((c) => c.championId === player.championId);
+  const bySeason = season?.games >= 20 && champ?.games * 2 > season.games;
+  if (!bySeason && !recent?.otp) return null;
   const node = el("span", "otp", "OTP");
-  const rate = recent.championGames >= 3 ? ` (${Math.round((recent.championWins / recent.championGames) * 100)} % de victoires)` : "";
-  node.title = `OTP : ${recent.championGames} de ses ${recent.games} dernières parties sur ${player.champion}${rate}`;
+  const rate = (wins, games) => (games >= 3 ? ` (${Math.round((wins / games) * 100)} % de victoires)` : "");
+  node.title = bySeason
+    ? `OTP : ${champ.games} de ses ${season.games} parties classées de la saison sur ${player.champion}${rate(champ.wins, champ.games)}`
+    : `OTP : ${recent.championGames} de ses ${recent.games} dernières parties sur ${player.champion}${rate(recent.championWins, recent.championGames)}`;
   return node;
 }
 
