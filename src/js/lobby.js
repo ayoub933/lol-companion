@@ -474,9 +474,12 @@ const STAR = Array.from({ length: 10 }, (_, k) => {
   return `${(20 + r * Math.cos(a)).toFixed(2)},${(4.6 + r * Math.sin(a)).toFixed(2)}`;
 }).join(" ");
 
+let medals = 0; // numéros des dégradés des médailles (voir medal)
 function medal(place) {
   const [light, main, dark, ink] = MEDAL_COLORS[place];
-  const id = `carry-medal-${place}`;
+  // Un dégradé par médaille : WebView2 ne dessine pas celui d'une autre médaille cachée (salon caché par la page
+  // de fin de partie…), et le chiffre restait alors sans fond, invisible.
+  const id = `carry-medal-${++medals}`;
   const node = el("span", `medal m${place}`);
   // Dessin fixe (aucune donnée extérieure).
   node.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">
