@@ -25,6 +25,8 @@ pub struct Searched {
     /// "client" (ton client LoL) ou "opgg".
     pub source: String,
     pub profile: lol::Profile,
+    /// Son compte (vide s'il est inconnu) : de quoi le retrouver dans ta partie ou parmi tes amis (partie en cours).
+    pub puuid: String,
 }
 
 /// Un champion pour les suggestions de la barre de recherche.
@@ -466,7 +468,8 @@ async fn from_client(assets: &lol::Assets, who: Who<'_>, asked: &str, region: &s
         _ => "?".to_string(),
     };
     let source = "client".to_string();
-    Some(Searched { riot_id, level: summoner["summonerLevel"].as_u64(), region: region.to_string(), source, profile })
+    let level = summoner["summonerLevel"].as_u64();
+    Some(Searched { riot_id, level, region: region.to_string(), source, profile, puuid })
 }
 
 /// Erreur d'OP.GG, dite simplement.
@@ -545,6 +548,7 @@ fn from_opgg(profile: &Value, matches: &Value, region: &str, asked: &str) -> (Se
         region: region.to_string(),
         source: "opgg".to_string(),
         profile: lol::summarize(rank("SOLORANKED"), rank("FLEXRANKED"), records),
+        puuid: summoner["puuid"].as_str().unwrap_or_default().to_string(),
     };
     (found, games)
 }

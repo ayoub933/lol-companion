@@ -230,17 +230,20 @@ function championRow(champ) {
   return row;
 }
 
+// File de la partie d'un ami (« SOLO/DUO », « ARAM », « TFT »…) ; vide si inconnue.
+const friendQueue = (friend) => QUEUES[friend.queueId] ?? (["TFT", "ARAM"].includes(friend.mode) ? friend.mode : "");
+// Depuis combien de minutes un ami est en partie (1 au moins).
+const friendMinutes = (friend) => Math.max(1, Math.round((Date.now() - friend.since) / 60000));
+
 // « En partie · Vayne · SOLO/DUO · 12 min », « Sur Valorant », « Hors ligne · il y a 3 jours »…
 function friendStatus(friend) {
   const parts = [friend.status === "other" ? `Sur ${friend.product}` : FRIEND_STATUS[friend.status]];
   if (friend.champion) parts.push(friend.champion);
   if (["game", "select", "queue"].includes(friend.status)) {
-    const queue = QUEUES[friend.queueId] ?? (["TFT", "ARAM"].includes(friend.mode) ? friend.mode : "");
+    const queue = friendQueue(friend);
     if (queue) parts.push(queue);
   }
-  if (friend.status === "game" && friend.since > 0) {
-    parts.push(`${Math.max(1, Math.round((Date.now() - friend.since) / 60000))} min`);
-  }
+  if (friend.status === "game" && friend.since > 0) parts.push(`${friendMinutes(friend)} min`);
   if (friend.status === "offline" && friend.lastSeen > 0) parts.push(ago(friend.lastSeen));
   return parts.join(" · ");
 }
@@ -266,6 +269,7 @@ async function searchPlayer(riotId, region, puuid = "") {
     searchMessage("");
     closeMatch();
     if (lastState) render(lastState);
+    watchLive();
   } catch (error) {
     if (turn === searchTurn) searchMessage(String(error), true);
   } finally {
@@ -277,6 +281,7 @@ async function searchPlayer(riotId, region, puuid = "") {
 function leaveSearch(redraw) {
   searchTurn++;
   viewing = null;
+  clearInterval(liveTimer);
   champView = null;
   roleView = null;
   $("search-input").value = "";
@@ -284,6 +289,69 @@ function leaveSearch(redraw) {
   searchMessage("");
   if (openGame) closeMatch();
   if (redraw && lastState) render(lastState);
+}
+
+// ---------- Partie en cours du joueur affiché ----------
+
+// Le client ne donne la partie en cours que de deux sortes de joueurs : ceux de ta partie (en direct, par l'API de la
+// partie) et tes amis (leur statut). Celui des amis est relu à l'ouverture d'un profil, puis chaque minute tant que
+// le profil d'un ami reste affiché.
+const LIVE_REFRESH = 60000;
+let liveTimer = 0;
+
+const samePlayer = (found, puuid, riotId) =>
+  (Boolean(found.puuid) && puuid === found.puuid) || (Boolean(riotId) && riotId.toLowerCase() === found.riotId.toLowerCase());
+
+// Sa partie en cours, déjà mise en forme pour la ligne au-dessus de son historique (js/lobby.js, renderLive) ;
+// null s'il ne joue pas, ou si le client ne le dit pas.
+function liveGameOf(found, state) {
+  const game = state?.game;
+  const ally = game?.allies.find((p) => samePlayer(found, p.puuid, p.riotId));
+  const player = ally ?? game?.enemies.find((p) => samePlayer(found, p.puuid, p.riotId));
+  if (player) {
+    return {
+      champion: player.champion,
+      championId: player.championId,
+      side: player.me ? "TOI" : ally ? "TON ÉQUIPE" : "EN FACE",
+      meta: [QUEUES[game.queueId], CLIENT_POSITIONS[player.position.toLowerCase()]],
+      // Pendant l'écran de chargement : ni temps de jeu ni score.
+      score: game.ready ? `${player.kills}/${player.deaths}/${player.assists}` : "",
+      level: player.level,
+      // En minutes, comme pour un ami : la ligne n'est refaite qu'une fois par minute (et à chaque kill).
+      time: game.ready ? `${Math.max(1, Math.floor(game.gameTime / 60))} min` : "—",
+      when: game.ready ? "en cours" : "chargement",
+      source: "Dans ta partie, en direct",
+    };
+  }
+  const friend = friendList.find((f) => f.status === "game" && samePlayer(found, f.puuid, f.riotId));
+  if (!friend) return null;
+  return {
+    champion: friend.champion,
+    championId: friend.championId,
+    side: "",
+    meta: [friendQueue(friend)],
+    score: "",
+    level: 0,
+    time: friend.since > 0 ? `${friendMinutes(friend)} min` : "—",
+    when: "en cours",
+    source: "D'après son statut dans ta liste d'amis",
+  };
+}
+
+// À l'ouverture d'un profil, client connecté : le statut de tes amis (sa partie en cours, s'il en est un), relu
+// ensuite chaque minute tant que son profil reste affiché.
+async function watchLive() {
+  clearInterval(liveTimer);
+  const shown = viewing;
+  if (!shown || !lastState?.clientFound) return;
+  await loadFriends();
+  if (viewing !== shown) return;
+  render(lastState);
+  if (!friendList.some((f) => samePlayer(shown, f.puuid, f.riotId))) return;
+  liveTimer = setInterval(async () => {
+    await loadFriends();
+    if (viewing === shown && lastState) render(lastState);
+  }, LIVE_REFRESH);
 }
 
 // Profil d'un joueur d'un clic (détail d'une partie, joueurs de la partie en cours).

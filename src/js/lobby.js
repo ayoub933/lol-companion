@@ -174,7 +174,10 @@ function renderHistory(state, show) {
   const known = local && !(games[0]?.date >= local.date) ? local : games[0];
   const end = state.endGame;
   const featured = end && !(known && (known.gameId === end.gameId || known.date >= end.date)) ? end : known;
-  const rows = games.filter((g) => g.gameId !== featured?.gameId).slice(0, featured ? 9 : 10);
+  // Profil d'un joueur en partie : sa partie en cours au-dessus, une ligne de moins en dessous.
+  const live = state.live ?? null;
+  renderLive(live);
+  const rows = games.filter((g) => g.gameId !== featured?.gameId).slice(0, (featured ? 9 : 10) - (live ? 1 : 0));
   $("history-empty").hidden = Boolean(featured || rows.length || state.recording);
   $("history-empty").textContent = state.profile ? "Aucune partie récente." : "Lecture de ton historique…";
   renderFeatured(featured, state.recording, local?.gameId === featured?.gameId ? local : null);
@@ -264,11 +267,13 @@ function renderLastReview(game) {
   return strengths.length + weaknesses.length > 0;
 }
 
+// Un chiffre d'une ligne de l'historique, avec sa légende en dessous.
+const hnum = (v, k) => el("div", "hnum", [el("span", "v", v), el("span", "k", k)]);
+
 // Une partie de l'historique : champion, résultat et file, KDA, CS, durée et quand.
 function historyRow(game) {
   const minutes = game.duration / 60;
   const lane = SHORT_POSITIONS[game.position];
-  const value = (v, k) => el("div", "hnum", [el("span", "v", v), el("span", "k", k)]);
   const row = el("div", `hrow${game.win ? "" : " lost"}`, [
     champIcon(game.championId, game.champion),
     el("div", "hmain", [
@@ -276,12 +281,35 @@ function historyRow(game) {
       el("span", "hmeta", [el("b", "", game.win ? "VICTOIRE" : "DÉFAITE"), ` · ${queueName(game)}${lane ? ` · ${lane}` : ""}`]),
     ]),
     el("div", "hlp", [lpBadge(game.lpChange)]),
-    value(`${game.kills}/${game.deaths}/${game.assists}`, `${kda(game.kills, game.deaths, game.assists)} KDA`),
-    value(String(game.cs), `${decimal(game.cs / Math.max(minutes, 1))}/min`),
-    value(clock(game.duration), ago(ended(game))),
+    hnum(`${game.kills}/${game.deaths}/${game.assists}`, `${kda(game.kills, game.deaths, game.assists)} KDA`),
+    hnum(String(game.cs), `${decimal(game.cs / Math.max(minutes, 1))}/min`),
+    hnum(clock(game.duration), ago(ended(game))),
   ]);
   clickable(row, game);
   return row;
+}
+
+// Partie en cours du joueur affiché (search.js, liveGameOf) : une ligne comme celles de l'historique, en orange
+// comme « EN PARTIE » en haut à droite. Refaite seulement quand elle change (une fois par minute au plus souvent).
+function renderLive(live) {
+  const row = $("live-game");
+  row.hidden = !live;
+  const key = live ? JSON.stringify(live) : "";
+  if (row.dataset.key === key) return;
+  row.dataset.key = key;
+  if (!live) return row.replaceChildren();
+  row.title = live.source;
+  row.replaceChildren(
+    champIcon(live.championId, live.champion),
+    el("div", "hmain", [
+      el("span", "hname", [live.champion ? upper(live.champion) : "PARTIE EN COURS", live.side && el("small", "", ` · ${live.side}`)]),
+      el("span", "hmeta", [el("b", "", "EN PARTIE"), live.meta.filter(Boolean).map((part) => ` · ${part}`).join("")]),
+    ]),
+    el("div", "hlp"),
+    live.score ? hnum(live.score, `niveau ${live.level}`) : el("div"),
+    el("div"),
+    hnum(live.time, live.when),
+  );
 }
 
 // ---------- Courbe de tes LP ----------

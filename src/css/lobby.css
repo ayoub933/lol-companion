@@ -483,3 +483,28 @@ body.board .hrow {
   outline: 2px solid var(--accent-light);
   outline-offset: -2px;
 }
+/* Profil d'un joueur en partie : sa partie en cours au-dessus de l'historique, en orange comme « EN PARTIE » en haut
+   à droite (js/lobby.js, renderLive). Sa hauteur ne bouge pas, les lignes en dessous se partagent le reste. */
+.hrow.live {
+  background: linear-gradient(90deg, rgba(255, 122, 47, 0.22), transparent 60%) var(--panel);
+  outline: 1px solid rgba(255, 122, 47, 0.45);
+  outline-offset: -1px;
+}
+body.board .hrow.live {
+  flex: none;
+}
+.hrow.live::before {
+  background: var(--enemy);
+}
+.hrow.live .hmeta b {
+  color: var(--enemy-text);
+}
+.hrow.live .hmeta b::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 5px 1px 1px;
+  background: var(--enemy);
+  transform: skewX(-12deg);
+}

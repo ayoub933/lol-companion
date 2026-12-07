@@ -34,7 +34,9 @@ function render(state) {
   // Partie qui vient de finir : sa page à la place de ton salon (js/end.js).
   const end = lobby && !viewing ? endGameOf(state) : null;
   if ((!lobby || end) && openGame) closeMatch();
-  const shown = viewing ? { riotId: viewing.riotId, summonerLevel: viewing.level, profile: viewing.profile, searched: viewing } : state;
+  const shown = viewing
+    ? { riotId: viewing.riotId, summonerLevel: viewing.level, profile: viewing.profile, searched: viewing, live: liveGameOf(viewing, state) }
+    : state;
   renderPlayer(shown, lobby && !end);
   renderHistory(shown, lobby && !end);
   renderStats(state, lobby && !viewing && !end);

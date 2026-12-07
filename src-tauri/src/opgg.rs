@@ -40,7 +40,7 @@ const FIELDS: [&str; 11] = [
 /// Champs demandés pour le salon d'un joueur cherché (recopiés de la liste fermée donnée par leurs outils) :
 /// son profil, ses dernières parties (lui seul dans chaque partie) et le détail d'une partie (les 10 joueurs).
 const PROFILE_FIELDS: [&str; 3] = [
-    "data.summoner.{game_name,tagline,level}",
+    "data.summoner.{game_name,tagline,level,puuid}",
     "data.summoner.league_stats[].{game_type,win,lose}",
     "data.summoner.league_stats[].tier_info.{tier,division,lp}",
 ];
