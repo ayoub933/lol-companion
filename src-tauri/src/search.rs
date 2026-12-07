@@ -27,6 +27,11 @@ pub struct Searched {
     pub profile: lol::Profile,
     /// Son compte (vide s'il est inconnu) : de quoi le retrouver dans ta partie ou parmi tes amis (partie en cours).
     pub puuid: String,
+    /// Ses classées solo/duo parmi ses 20 dernières parties, de la plus ancienne à la plus récente : sa courbe de
+    /// forme (voir `lol::searched_extras`).
+    pub ranked: Vec<history::GameRecord>,
+    /// Ses champions les plus joués sur ces 20 parties : ses stats, comme les tiennes.
+    pub champions: Vec<history::Totals>,
 }
 
 /// Un champion pour les suggestions de la barre de recherche.
@@ -451,16 +456,16 @@ async fn from_client(assets: &lol::Assets, who: Who<'_>, asked: &str, region: &s
     }
     let games = list.as_ref().and_then(|l| l["games"]["games"].as_array()).cloned().unwrap_or_default();
     let summoner_id = summoner["summonerId"].as_u64();
-    let records = games.iter().filter_map(|g| history::record_from(g, Some(&puuid), summoner_id, 0)).collect();
-    let solo = ranked.as_ref().map(|r| lol::rank_in(r, "RANKED_SOLO_5x5"));
-    let flex = ranked.as_ref().map(|r| lol::rank_in(r, "RANKED_FLEX_SR"));
-    let mut profile = lol::summarize(solo, flex, records);
-    for champion in &mut profile.recent_champions {
-        champion.name = assets.champion_name(champion.champion_id).await;
-    }
-    for record in &mut profile.matches {
+    let mut records: Vec<history::GameRecord> =
+        games.iter().filter_map(|g| history::record_from(g, Some(&puuid), summoner_id, 0)).collect();
+    // Les noms des champions d'abord : ses stats par champion se classent aussi par nom (à égalité de parties).
+    for record in &mut records {
         record.champion = assets.champion_name(record.champion_id).await;
     }
+    let solo = ranked.as_ref().map(|r| lol::rank_in(r, "RANKED_SOLO_5x5"));
+    let flex = ranked.as_ref().map(|r| lol::rank_in(r, "RANKED_FLEX_SR"));
+    let (ranked_games, champions) = lol::searched_extras(&records);
+    let profile = lol::summarize(solo, flex, records);
     let text = |key: &str| summoner[key].as_str().unwrap_or_default().to_string();
     let riot_id = match (text("gameName"), text("tagLine")) {
         (game_name, tag_line) if !game_name.is_empty() => format!("{game_name}#{tag_line}"),
@@ -469,7 +474,8 @@ async fn from_client(assets: &lol::Assets, who: Who<'_>, asked: &str, region: &s
     };
     let source = "client".to_string();
     let level = summoner["summonerLevel"].as_u64();
-    Some(Searched { riot_id, level, region: region.to_string(), source, profile, puuid })
+    let region = region.to_string();
+    Some(Searched { riot_id, level, region, source, profile, puuid, ranked: ranked_games, champions })
 }
 
 /// Erreur d'OP.GG, dite simplement.
@@ -542,6 +548,7 @@ fn from_opgg(profile: &Value, matches: &Value, region: &str, asked: &str) -> (Se
         };
         games.push((number, game));
     }
+    let (ranked, champions) = lol::searched_extras(&records);
     let found = Searched {
         riot_id,
         level: summoner["level"].as_u64(),
@@ -549,6 +556,8 @@ fn from_opgg(profile: &Value, matches: &Value, region: &str, asked: &str) -> (Se
         source: "opgg".to_string(),
         profile: lol::summarize(rank("SOLORANKED"), rank("FLEXRANKED"), records),
         puuid: summoner["puuid"].as_str().unwrap_or_default().to_string(),
+        ranked,
+        champions,
     };
     (found, games)
 }

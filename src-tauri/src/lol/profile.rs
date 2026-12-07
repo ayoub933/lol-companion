@@ -495,7 +495,7 @@ pub fn summarize(solo: Option<Rank>, flex: Option<Rank>, records: Vec<history::G
         .into_iter()
         .take(3)
         .map(|(champion_id, games, wins)| {
-            // Nom déjà connu (OP.GG le donne avec chaque partie).
+            // Nom déjà connu si les parties l'ont (OP.GG le donne ; joueur cherché dans le client : rempli avant).
             let name = records.iter().find(|r| r.champion_id == champion_id).map(|r| r.champion.clone()).unwrap_or_default();
             RecentChampion { champion_id, name, games, wins, meta: None }
         })
@@ -511,6 +511,16 @@ pub fn summarize(solo: Option<Rank>, flex: Option<Rank>, records: Vec<history::G
         matches: records.into_iter().take(MATCHES_SHOWN).collect(),
         lp_curve: Vec::new(),
     }
+}
+
+/// Ce que le salon d'un joueur cherché montre en plus du tien, d'après ses 20 dernières parties (sans les parties
+/// annulées) : ses classées solo/duo de la plus ancienne à la plus récente (sa courbe de forme) et ses champions
+/// les plus joués (ses stats).
+pub fn searched_extras(records: &[history::GameRecord]) -> (Vec<history::GameRecord>, Vec<history::Totals>) {
+    let played = || records.iter().filter(|r| r.duration >= REMAKE_SECONDS);
+    let mut ranked: Vec<history::GameRecord> = played().filter(|r| r.queue_id == 420).cloned().collect();
+    ranked.sort_by_key(|r| r.date);
+    (ranked, history::champion_totals(played()))
 }
 
 /// Rang d'une file dans une réponse de /lol-ranked (liste « queues », ou table « queueMap »).

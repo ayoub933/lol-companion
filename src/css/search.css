@@ -14,18 +14,14 @@ body.board .search {
   box-sizing: border-box;
   width: min(440px, 100%);
 }
-/* Deux colonnes (partie en cours, salon d'un joueur cherché) : la recherche et la droite de l'en-tête se
-   partagent la seconde, assez large. */
-body.board[data-view="game"] .search-zone,
-body.board.searching[data-view="lobby"] .search-zone {
+/* Deux colonnes (partie en cours) : la recherche et la droite de l'en-tête se partagent la seconde, assez large. */
+body.board[data-view="game"] .search-zone {
   justify-self: start;
 }
-body.board[data-view="game"] .search,
-body.board.searching[data-view="lobby"] .search {
+body.board[data-view="game"] .search {
   width: 440px;
 }
-body.board[data-view="game"] .top-right,
-body.board.searching[data-view="lobby"] .top-right {
+body.board[data-view="game"] .top-right {
   grid-row: 1;
   grid-column: 2;
 }
@@ -210,8 +206,7 @@ body[data-view="role"] .roles {
 body.board .friends {
   width: min(440px, 100%);
 }
-body.board[data-view="game"] .friends,
-body.board.searching[data-view="lobby"] .friends {
+body.board[data-view="game"] .friends {
   width: 440px;
 }
 .friends::-webkit-scrollbar {

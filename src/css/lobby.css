@@ -499,6 +499,10 @@ body.board .hrow.live {
 .hrow.live .hmeta b {
   color: var(--enemy-text);
 }
+/* Icônes de la partie en cours : le carré du skin joué, recadré comme une icône. */
+.hrow.live .icon.skin {
+  object-fit: cover;
+}
 .hrow.live .hmeta b::before {
   content: "";
   display: inline-block;

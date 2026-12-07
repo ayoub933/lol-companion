@@ -41,7 +41,7 @@ pub(crate) use self::champions::champion_by_name;
 pub use self::{
     assets::{Assets, Friend},
     champions::Form,
-    profile::{rank_in, summarize, Profile, Rank},
+    profile::{rank_in, searched_extras, summarize, Profile, Rank},
     select::RunePage,
 };
 

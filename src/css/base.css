@@ -124,12 +124,9 @@ body.board main {
   display: grid;
   gap: 10px;
 }
+/* Ton salon, ou celui d'un joueur cherché (sa forme et ses stats à la place de tes LP et des tiennes). */
 body[data-view="lobby"] main {
   grid-template-columns: 4fr 5fr 3fr;
-}
-/* Salon d'un joueur cherché : sans tes LP ni tes stats, l'historique prend leur place. */
-body.searching[data-view="lobby"] main {
-  grid-template-columns: 4fr 8fr;
 }
 body[data-view="selection"] main {
   grid-template-columns: 5fr 4fr 3fr;
@@ -439,7 +436,6 @@ body.board[data-view="panel"] .top {
 body.board[data-view="selection"] .top {
   grid-template-columns: 5fr 4fr 3fr;
 }
-body.board[data-view="game"] .top,
-body.board.searching[data-view="lobby"] .top {
+body.board[data-view="game"] .top {
   grid-template-columns: 4fr 8fr;
 }

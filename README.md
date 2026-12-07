@@ -603,8 +603,9 @@ Fichiers, dans `%APPDATA%\com.perso.lol-companion\` :
 La barre en haut, alignée sur la colonne du milieu, sur tous les écrans : son Riot ID (`Pseudo#TAG`), sa
 région, puis Entrée. Ou le nom d'un champion, ou un poste (voir plus bas).
 
-Son salon s'affiche alors à la place de l'écran du moment (rang, forme, champions du moment, 10 dernières
-parties, détail d'une partie d'un clic). Le bouton à gauche de la barre (« Mon profil », « La sélection »
+Son salon s'affiche alors à la place de l'écran du moment, avec les colonnes du tien (rang, forme, champions du
+moment, 10 dernières parties, détail d'une partie d'un clic ; à droite, sa forme en classée et ses stats). Le
+bouton à gauche de la barre (« Mon profil », « La sélection »
 ou « La partie ») ou Échap dans la barre te ramènent à cet écran ; un nouvel écran (sélection qui commence,
 partie qui démarre ou se termine) aussi.
 
@@ -630,17 +631,24 @@ ceux du client. Si OP.GG ne répond pas : ses victoires seulement (« défaites 
 ton salon si le client cachait aussi tes défaites.
 
 **En partie** : si le joueur joue en ce moment, sa partie en cours s'affiche au-dessus de son historique,
-en orange (« EN PARTIE », son champion, la file, le poste, depuis combien de minutes), une partie de moins
-en dessous. Le client ne la donne que pour deux sortes de joueurs :
+en orange (« EN PARTIE », son champion, depuis combien de minutes), une partie de moins en dessous. Le client ne
+la donne que pour deux sortes de joueurs :
 
-- ceux de ta partie : en direct (ton équipe ou en face, son score et son niveau ; « chargement » pendant
-  l'écran de chargement) ;
-- tes amis : d'après leur statut dans ta liste d'amis, relu à l'ouverture de leur profil puis chaque minute
-  tant qu'il reste affiché (la ligne disparaît quand leur partie se termine).
+- ceux de ta partie : en direct, avec son skin, ton équipe ou en face, son poste, son score et son niveau
+  (« chargement » pendant l'écran de chargement), et son vis-à-vis (le joueur d'en face au même poste) avec
+  son skin ;
+- tes amis : d'après leur statut dans ta liste d'amis (avec la file), relu à l'ouverture de leur profil puis
+  chaque minute tant qu'il reste affiché (la ligne disparaît quand leur partie se termine).
 
 Pour les autres, rien : l'app n'a pas de quoi le savoir (OP.GG ne donne pas la partie en cours d'un joueur).
 
-Ses LP gagnés ou perdus par partie ne sont pas connus : l'app ne les voit que pour tes parties.
+**Sa forme** (colonne de droite, à la place de tes LP) : ses LP gagnés ou perdus par partie ne sont pas connus
+(l'app ne les voit que pour tes parties ; ni le client ni OP.GG ne les donnent), alors la courbe suit ses
+classées solo/duo parmi ses 20 dernières parties : elle monte d'un cran à chaque victoire et descend à chaque
+défaite (ligne du 0 en pointillés), avec son bilan (« 11–9 ») et son rang d'aujourd'hui en haut à droite. Au
+survol : la partie (victoire ou défaite, champion, quand) et son bilan après elle. **Ses stats** en dessous :
+ses 5 champions les plus joués sur ces 20 parties, comme les tiennes (parties, % de victoires, KDA, CS par
+minute ; l'ARAM à part). Rien à charger en plus : tout vient des parties déjà lues pour son salon.
 
 **Un champion** : en tapant, les champions dont le nom commence par ce texte s'affichent au-dessus de tes
 amis (« da » : Darius ; « s » : Samira, Sejuani, Senna, Séraphine…), 6 au plus, sans tenir compte des accents

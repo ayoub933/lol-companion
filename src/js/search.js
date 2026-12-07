@@ -309,11 +309,15 @@ function liveGameOf(found, state) {
   const ally = game?.allies.find((p) => samePlayer(found, p.puuid, p.riotId));
   const player = ally ?? game?.enemies.find((p) => samePlayer(found, p.puuid, p.riotId));
   if (player) {
+    // Son vis-à-vis : le joueur d'en face au même poste (aucun dans les modes sans postes).
+    const facing = LANE_NAMES[player.position] ? (ally ? game.enemies : game.allies).find((p) => p.position === player.position) : null;
     return {
       champion: player.champion,
       championId: player.championId,
-      side: player.me ? "TOI" : ally ? "TON ÉQUIPE" : "EN FACE",
-      meta: [QUEUES[game.queueId], CLIENT_POSITIONS[player.position.toLowerCase()]],
+      skinId: player.skinId,
+      opponent: facing && { champion: facing.champion, championId: facing.championId, skinId: facing.skinId, me: facing.me },
+      // Son équipe et son poste ; la file, c'est la tienne.
+      meta: [player.me ? "TOI" : ally ? "TON ÉQUIPE" : "EN FACE", CLIENT_POSITIONS[player.position.toLowerCase()]],
       // Pendant l'écran de chargement : ni temps de jeu ni score.
       score: game.ready ? `${player.kills}/${player.deaths}/${player.assists}` : "",
       level: player.level,
@@ -328,7 +332,8 @@ function liveGameOf(found, state) {
   return {
     champion: friend.champion,
     championId: friend.championId,
-    side: "",
+    skinId: 0,
+    opponent: null,
     meta: [friendQueue(friend)],
     score: "",
     level: 0,

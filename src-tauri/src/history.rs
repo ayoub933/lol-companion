@@ -228,13 +228,6 @@ impl History {
 
     fn summary(&self, puuid: Option<&str>) -> Option<Overview> {
         let last = self.of(puuid).max_by_key(|g| g.date)?.clone();
-        let mut champions: HashMap<(i64, bool), Totals> = HashMap::new();
-        // Faille de l'invocateur et ARAM seulement : les autres modes (Arena...) ne se comparent pas.
-        for g in self.of(puuid).filter(|g| matches!(g.map_id, 11 | 12)) {
-            let aram = g.map_id == 12;
-            let new = || Totals { champion_id: g.champion_id, champion: g.champion.clone(), aram, ..Default::default() };
-            champions.entry((g.champion_id, aram)).or_insert_with(new).add(g);
-        }
         let mut roles: HashMap<String, (Totals, HashMap<i64, Totals>)> = HashMap::new();
         for g in self.of(puuid).filter(|g| g.map_id == 11 && !g.position.is_empty()) {
             let (all, played) = roles.entry(g.position.clone()).or_default();
@@ -250,10 +243,22 @@ impl History {
         roles.sort_by(|a, b| a.position.cmp(&b.position));
         Some(Overview {
             last,
-            champions: most_played(champions.into_values(), 5),
+            champions: champion_totals(self.of(puuid)),
             roles,
         })
     }
+}
+
+/// Tes 5 champions les plus joués dans ces parties (ou ceux d'un joueur cherché), avec leurs totaux : Faille de
+/// l'invocateur et ARAM seulement (les autres modes, Arena…, ne se comparent pas), l'ARAM à part.
+pub fn champion_totals<'a>(games: impl Iterator<Item = &'a GameRecord>) -> Vec<Totals> {
+    let mut champions: HashMap<(i64, bool), Totals> = HashMap::new();
+    for g in games.filter(|g| matches!(g.map_id, 11 | 12)) {
+        let aram = g.map_id == 12;
+        let new = || Totals { champion_id: g.champion_id, champion: g.champion.clone(), aram, ..Default::default() };
+        champions.entry((g.champion_id, aram)).or_insert_with(new).add(g);
+    }
+    most_played(champions.into_values(), 5)
 }
 
 impl Totals {

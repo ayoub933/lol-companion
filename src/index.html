@@ -409,9 +409,10 @@
 
       <div class="col" id="col-c">
         <!-- Salon -->
-        <!-- Courbe de tes LP en solo/duo (js/lobby.js, renderLp()). -->
+        <!-- Courbe de tes LP en solo/duo (js/lobby.js, renderLp()) ; profil d'un joueur cherché : sa forme en
+             classée (renderRankedForm()). -->
         <section class="card" id="lp" hidden>
-          <h2><span class="mark" aria-hidden="true"></span>TES LP<span class="aside">solo/duo · parties suivies par l'app</span></h2>
+          <h2><span class="mark" aria-hidden="true"></span><span id="lp-title">TES LP</span><span class="aside" id="lp-aside">solo/duo · parties suivies par l'app</span></h2>
           <div class="lp-body" id="lp-body">
             <div class="lp-head"><span class="lp-net" id="lp-net"></span><span class="muted small" id="lp-sub"></span></div>
             <div class="lp-chart" id="lp-chart"></div>
@@ -420,7 +421,7 @@
         </section>
 
         <section class="card" id="stats" hidden>
-          <h2><span class="mark" aria-hidden="true"></span>TES STATS<span class="aside">parties suivies par l'app</span></h2>
+          <h2><span class="mark" aria-hidden="true"></span><span id="stats-title">TES STATS</span><span class="aside" id="stats-aside">parties suivies par l'app</span></h2>
           <div class="rows" id="stats-champions"></div>
           <p class="empty-msg" id="stats-empty" hidden>Tes stats par champion arrivent avec ta première partie jouée avec l'app ouverte.</p>
         </section>

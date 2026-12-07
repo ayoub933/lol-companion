@@ -354,7 +354,8 @@ pub fn run() {
         // lcu://localhost/spell-<numéro du sort>, lcu://localhost/rank-<rang en minuscules> (emblème),
         // lcu://localhost/gold (icône de l'or), lcu://localhost/profile-<numéro de l'icône de profil>,
         // lcu://localhost/ability-<numéro du champion>-<q, w, e ou r> (compétence),
-        // lcu://localhost/loadscreen-<numéro du skin> (illustration d'écran de chargement, en portrait).
+        // lcu://localhost/loadscreen-<numéro du skin> (illustration d'écran de chargement, en portrait),
+        // lcu://localhost/tile-<numéro du skin> (carré du skin, en guise d'icône).
         .register_asynchronous_uri_scheme_protocol("lcu", move |_ctx, request, responder| {
             let icons = icons.clone();
             let path = request.uri().path().trim_start_matches('/').to_string();
@@ -397,6 +398,11 @@ pub fn run() {
                 } else if let Some(skin) = path.strip_prefix("loadscreen-") {
                     match number(skin).filter(|id| *id > 0) {
                         Some(id) => icons.load_screen(id).await.map(|jpg| (jpg, "image/jpeg")),
+                        None => None,
+                    }
+                } else if let Some(skin) = path.strip_prefix("tile-") {
+                    match number(skin).filter(|id| *id > 0) {
+                        Some(id) => icons.tile(id).await.map(|jpg| (jpg, "image/jpeg")),
                         None => None,
                     }
                 } else {

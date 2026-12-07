@@ -87,6 +87,7 @@ function el(tag, className, content) {
 
 const iconUrl = (id) => convertFileSrc(String(id), "lcu");
 const splashUrl = (skinId) => convertFileSrc(`splash-${skinId}`, "lcu");
+const tileUrl = (skinId) => convertFileSrc(`tile-${skinId}`, "lcu");
 
 // Met une image du client dans <img> (rien à faire si c'est déjà la bonne).
 // Si le client était trop occupé pour la donner, on réessaie une fois, 2 secondes plus tard ; toujours rien
@@ -131,6 +132,17 @@ function champIcon(id, name) {
     return img;
   }
   return el("span", name ? "icon" : "icon slot", name ? name.charAt(0) : "");
+}
+
+// Icône d'un champion avec son skin (le carré du skin dans le client) ; skin inconnu, ou carré que le client n'a pas
+// donné : son icône habituelle.
+function skinIcon(skinId, championId, name) {
+  if (!(skinId > 0) || !(championId > 0)) return champIcon(championId, name);
+  const img = el("img", "icon skin");
+  img.alt = "";
+  img.onerror = () => setImage(img, iconUrl(championId));
+  img.src = tileUrl(skinId);
+  return img;
 }
 
 // ---------- Mise en forme ----------

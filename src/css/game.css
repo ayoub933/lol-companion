@@ -813,6 +813,11 @@ body:not(.board) .worth .tag {
   stroke: var(--line);
   stroke-width: 1;
 }
+/* Courbe de forme d'un joueur cherché : la ligne du 0 (autant de victoires que de défaites). */
+.lp-grid.zero {
+  stroke: var(--faint);
+  stroke-dasharray: 3 3;
+}
 .lp-tick {
   fill: var(--muted);
   font-family: var(--body);

@@ -9,6 +9,9 @@ const SPLASH_CACHE: usize = 6;
 /// Illustrations d'écran de chargement gardées en mémoire : celles des 10 joueurs de la partie.
 const LOAD_SCREEN_CACHE: usize = 10;
 
+/// Carrés de skins gardés en mémoire (les plus récents) : ceux de la partie en cours d'un joueur affiché.
+const TILE_CACHE: usize = 10;
+
 /// Objets à Blessures graves connus (si leur description ne le dit pas dans la langue du client) : Appel du
 /// bourreau, Rappel mortel, Glaive chimiotech, Orbe d'oubli, Morellonomicon, Gilet épineux, Cotte épineuse.
 const GRIEVOUS: [i64; 7] = [3123, 3033, 6609, 3916, 3165, 3076, 3075];
@@ -29,9 +32,11 @@ pub struct Assets {
     /// Objets du jeu d'après le client, lus une fois.
     pub(super) items: Arc<Mutex<HashMap<i64, ItemData>>>,
     item_icons: Arc<Mutex<HashMap<i64, Vec<u8>>>>,
-    /// Dernières illustrations de skins lues, la plus récente à la fin.
+    /// Dernières illustrations de skins lues, la plus récente à la fin (de même pour les écrans de chargement et les
+    /// carrés).
     splashes: Arc<Mutex<Vec<Splash>>>,
     load_screens: Arc<Mutex<Vec<Splash>>>,
+    tiles: Arc<Mutex<Vec<Splash>>>,
     /// Chemin de l'icône de chaque rune et de chaque voie de runes, lus une fois dans le client.
     perk_paths: Arc<Mutex<HashMap<i64, String>>>,
     /// Chemin de l'icône de chaque sort d'invocateur, lus une fois dans le client.
@@ -155,6 +160,7 @@ impl Assets {
             item_icons: Arc::default(),
             splashes: Arc::default(),
             load_screens: Arc::default(),
+            tiles: Arc::default(),
             perk_paths: Arc::default(),
             spell_paths: Arc::default(),
             matches: Arc::default(),
@@ -532,42 +538,48 @@ impl Assets {
     /// Illustration d'un skin (ex. 103015), lue dans le client puis gardée en mémoire.
     /// Le chemin de l'image est dans la fiche du champion ; pour un chroma, c'est celle de son skin.
     pub async fn splash(&self, skin_id: i64) -> Option<Vec<u8>> {
-        if let Some((_, image)) = self.splashes.lock().unwrap().iter().find(|(id, _)| *id == skin_id) {
-            return Some(image.clone());
-        }
-        let champion = skin_id / 1000;
-        let doc = self.client_file(&format!("/lol-game-data/assets/v1/champions/{champion}.json")).await;
-        let doc = doc.and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
-        let mut paths = doc.map_or_else(Vec::new, |doc| splash_paths(&doc, skin_id, &["splashPath", "uncenteredSplashPath"]));
         // Ancien emplacement des illustrations, au cas où la fiche ne serait pas lisible.
-        paths.push(format!("/lol-game-data/assets/v1/champion-splashes/{champion}/{skin_id}.jpg"));
-        for path in paths {
-            if let Some(image) = self.client_file(&path).await {
-                let mut cache = self.splashes.lock().unwrap();
-                cache.push((skin_id, image.clone()));
-                if cache.len() > SPLASH_CACHE {
-                    cache.remove(0);
-                }
-                return Some(image);
-            }
-        }
-        None
+        let old = format!("/lol-game-data/assets/v1/champion-splashes/{}/{skin_id}.jpg", skin_id / 1000);
+        let keys = ["splashPath", "uncenteredSplashPath"];
+        self.skin_image(skin_id, &keys, Some(old), &self.splashes, SPLASH_CACHE).await
     }
 
     /// Illustration d'écran de chargement d'un skin (portrait, ~308 × 560), lue dans le client puis gardée en
     /// mémoire (celles de la partie en cours) ; celle de son skin de base si la sienne manque.
     pub async fn load_screen(&self, skin_id: i64) -> Option<Vec<u8>> {
-        if let Some((_, image)) = self.load_screens.lock().unwrap().iter().find(|(id, _)| *id == skin_id) {
+        self.skin_image(skin_id, &["loadScreenPath"], None, &self.load_screens, LOAD_SCREEN_CACHE).await
+    }
+
+    /// Carré d'un skin (son illustration recadrée sur le champion), en guise d'icône : lu dans le client puis gardé
+    /// en mémoire ; celui de son skin de base si le sien manque.
+    pub async fn tile(&self, skin_id: i64) -> Option<Vec<u8>> {
+        let old = format!("/lol-game-data/assets/v1/champion-tiles/{}/{skin_id}.jpg", skin_id / 1000);
+        self.skin_image(skin_id, &["tilePath"], Some(old), &self.tiles, TILE_CACHE).await
+    }
+
+    /// Image d'un skin : les chemins `keys` de la fiche de son champion (voir `splash_paths`), puis `old` ;
+    /// gardée dans `cache`, qui garde les `max` plus récentes.
+    async fn skin_image(
+        &self,
+        skin_id: i64,
+        keys: &[&str],
+        old: Option<String>,
+        cache: &Mutex<Vec<Splash>>,
+        max: usize,
+    ) -> Option<Vec<u8>> {
+        if let Some((_, image)) = cache.lock().unwrap().iter().find(|(id, _)| *id == skin_id) {
             return Some(image.clone());
         }
         let champion = skin_id / 1000;
         let doc = self.client_file(&format!("/lol-game-data/assets/v1/champions/{champion}.json")).await;
-        let doc = doc.and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())?;
-        for path in splash_paths(&doc, skin_id, &["loadScreenPath"]) {
+        let doc = doc.and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+        let mut paths = doc.map_or_else(Vec::new, |doc| splash_paths(&doc, skin_id, keys));
+        paths.extend(old);
+        for path in paths {
             if let Some(image) = self.client_file(&path).await {
-                let mut cache = self.load_screens.lock().unwrap();
+                let mut cache = cache.lock().unwrap();
                 cache.push((skin_id, image.clone()));
-                if cache.len() > LOAD_SCREEN_CACHE {
+                if cache.len() > max {
                     cache.remove(0);
                 }
                 return Some(image);

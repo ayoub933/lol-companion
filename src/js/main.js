@@ -20,7 +20,6 @@ function render(state) {
   $("search-back").hidden = !viewing && !champView && !roleView;
   $("search-back-text").textContent = back;
   $("search-back").title = title;
-  document.body.classList.toggle("searching", Boolean(viewing));
   $("hint").hidden = found || Boolean(viewing || champView || roleView);
 
   $("update").hidden = !state.update;
@@ -39,8 +38,10 @@ function render(state) {
     : state;
   renderPlayer(shown, lobby && !end);
   renderHistory(shown, lobby && !end);
-  renderStats(state, lobby && !viewing && !end);
-  renderLp(state.profile, lobby && !viewing && !end && Boolean(state.profile));
+  // Colonne de droite : tes LP et tes stats, ou la forme et les stats d'un joueur cherché.
+  renderStats(viewing ? viewing.champions : (state.history?.champions ?? []), lobby && !end, !viewing);
+  if (viewing) renderRankedForm(viewing, lobby);
+  else renderLp(state.profile, lobby && !end && Boolean(state.profile));
   renderEnd(end, state.recording);
   renderSelection(viewing || champView || roleView ? null : state.runes);
   // App par-dessus le jeu (Ctrl+X) : les 10 joueurs en cartes à la place de l'écran de partie.

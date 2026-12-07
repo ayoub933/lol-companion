@@ -299,20 +299,27 @@ function renderLive(live) {
   row.dataset.key = key;
   if (!live) return row.replaceChildren();
   row.title = live.source;
+  // Son vis-à-vis (joueur de ta partie) : son nom après le sien, comme dans l'historique, et son icône à droite.
+  const opp = live.opponent;
+  const versus = el("div", "hlp", [opp && skinIcon(opp.skinId, opp.championId, opp.champion)]);
+  if (opp) versus.title = `Son vis-à-vis : ${opp.me ? `toi (${opp.champion})` : opp.champion}`;
   row.replaceChildren(
-    champIcon(live.championId, live.champion),
+    skinIcon(live.skinId, live.championId, live.champion),
     el("div", "hmain", [
-      el("span", "hname", [live.champion ? upper(live.champion) : "PARTIE EN COURS", live.side && el("small", "", ` · ${live.side}`)]),
+      el("span", "hname", [
+        live.champion ? upper(live.champion) : "PARTIE EN COURS",
+        opp && el("small", "", ` VS ${upper(opp.champion)}${opp.me ? " · TOI" : ""}`),
+      ]),
       el("span", "hmeta", [el("b", "", "EN PARTIE"), live.meta.filter(Boolean).map((part) => ` · ${part}`).join("")]),
     ]),
-    el("div", "hlp"),
+    versus,
     live.score ? hnum(live.score, `niveau ${live.level}`) : el("div"),
     el("div"),
     hnum(live.time, live.when),
   );
 }
 
-// ---------- Courbe de tes LP ----------
+// ---------- Courbe de la colonne de droite : tes LP, ou la forme en classée d'un joueur cherché ----------
 
 // Repères de division sur la courbe : initiale du rang et division (« É II ») ; le survol donne le nom entier.
 const TIER_KEYS = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND"];
@@ -320,9 +327,10 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 // Dessin en pixels de la carte (sa largeur mesurée, redessiné si elle change) : marge à gauche pour les repères.
 const LP_VIEW = { height: 110, left: 34, right: 8, top: 8, bottom: 8 };
 let lpDrawn = "";
-let lpProfile = null;
+// La courbe affichée, redessinée si la largeur de la carte change.
+let lpRedraw = null;
 new ResizeObserver(() => {
-  if (lpProfile && !$("lp").hidden) renderLp(lpProfile, true);
+  if (lpRedraw && !$("lp").hidden) lpRedraw();
 }).observe($("lp-chart"));
 
 function svgEl(tag, attrs) {
@@ -338,51 +346,131 @@ function lpTick(value) {
   return `${tier.charAt(0)} ${["IV", "III", "II", "I"][Math.floor((value % 400) / 100)]}`;
 }
 
-const lpRank = (p) => `${TIERS[p.tier] ?? p.tier}${p.division ? ` ${p.division}` : ""} · ${p.lp} LP`;
+// « Émeraude II · 67 LP » ; à partir de Maître, sans division.
+const lpRank = (p) =>
+  `${TIERS[p.tier] ?? p.tier}${p.division && p.division !== "NA" && !APEX.includes(p.tier) ? ` ${p.division}` : ""} · ${p.lp} LP`;
+// Écart de victoires : « +3 », « −2 », « 0 ».
+const netText = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
-// Tes LP en solo/duo, partie après partie, retrouvés par l'app (lol.rs, lp_curve) : la courbe des dernières
-// classées qu'elle a suivies, avec le total gagné ou perdu. Au survol, la partie et ton rang après elle.
-function renderLp(profile, show) {
+// Titre, précision et message sans courbe de la carte : tes LP (« lp ») ou la forme d'un joueur cherché (« form »).
+const CURVE_TEXTS = {
+  lp: ["TES LP", "solo/duo · parties suivies par l'app", "Ta courbe de LP arrive avec tes parties classées solo/duo jouées avec l'app ouverte."],
+  // Celle d'un joueur cherché : son rang d'aujourd'hui en précision (renderRankedForm).
+  form: ["SA FORME", "", "Aucune classée solo/duo dans ses 20 dernières parties."],
+};
+function curveCard(mode, show) {
   $("lp").hidden = !show;
+  if (!show || $("lp").dataset.mode === mode) return;
+  $("lp").dataset.mode = mode;
+  const [title, aside, empty] = CURVE_TEXTS[mode];
+  $("lp-title").textContent = title;
+  $("lp-aside").textContent = aside;
+  $("lp-empty").textContent = empty;
+}
+
+// Tes LP en solo/duo, partie après partie, retrouvés par l'app (lol/profile.rs, lp_curve) : la courbe des
+// dernières classées qu'elle a suivies, avec le total gagné ou perdu. Au survol, la partie et ton rang après elle.
+function renderLp(profile, show) {
+  curveCard("lp", show);
   if (!show) return;
-  lpProfile = profile;
+  lpRedraw = () => renderLp(profile, true);
   const points = profile?.lpCurve ?? [];
   const games = points.filter((p) => p.gameId);
   $("lp-empty").hidden = games.length > 0;
   $("lp-body").hidden = games.length === 0;
   const width = $("lp-chart").clientWidth;
   // Rien de neuf (ni la courbe ni la largeur) : elle reste telle quelle, survol en cours compris.
-  const key = `${width}|${JSON.stringify(points)}`;
+  const key = `lp|${width}|${JSON.stringify(points)}`;
   if (key === lpDrawn || !width) return;
   lpDrawn = key;
-  if (!games.length) {
-    $("lp-chart").replaceChildren();
-    return;
-  }
+  if (!games.length) return $("lp-chart").replaceChildren();
   const net = games.reduce((sum, p) => sum + p.change, 0);
   $("lp-net").replaceChildren(net > 0 ? `+${net}` : net < 0 ? `−${-net}` : "±0", el("small", "", " LP"));
-  $("lp-sub").textContent = `sur tes ${games.length} ${games.length > 1 ? "dernières classées" : "dernière classée"}`;
-
-  const { height, left, right, top, bottom } = LP_VIEW;
+  $("lp-sub").textContent = games.length > 1 ? `sur tes ${games.length} dernières classées` : "sur ta dernière classée";
   const values = points.map((p) => p.value);
+  // Une limite de division tous les 100 ; repères un sur deux si la courbe en traverse beaucoup.
   const low = Math.floor((Math.min(...values) - 15) / 100) * 100;
   const high = Math.ceil((Math.max(...values) + 15) / 100) * 100;
+  const scale = { low, high, step: 100, every: (high - low) / 100 + 1 > 5 ? 2 : 1, label: lpTick };
+  const tip = (p) =>
+    p.gameId
+      ? [
+          el("strong", "", `${p.change > 0 ? "+" : p.change < 0 ? "−" : "±"}${Math.abs(p.change)} LP`),
+          el("span", "", `${p.win ? "Victoire" : "Défaite"} · ${p.champion}`),
+          el("span", "", lpRank(p)),
+          el("span", "muted", ago(p.date)),
+        ]
+      : [el("strong", "", "Départ"), el("span", "", lpRank(p))];
+  const aria = `Tes LP en solo/duo sur tes ${games.length} dernières classées : ${net > 0 ? "+" : ""}${net} LP`;
+  drawCurve(width, points.map((p) => ({ value: p.value, kind: p.gameId ? (p.win ? "win" : "loss") : "start", tip: () => tip(p) })), scale, aria);
+}
+
+// Joueur cherché : ses classées solo/duo parmi ses 20 dernières parties (search.rs, ranked), une victoire fait monter
+// la courbe, une défaite la fait descendre ; son rang d'aujourd'hui en haut à droite et dans la bulle du dernier
+// point. Pas ses LP : le client et OP.GG ne les donnent pas partie par partie.
+function renderRankedForm(found, show) {
+  curveCard("form", show);
+  if (!show) return;
+  lpRedraw = () => renderRankedForm(found, true);
+  const games = found.ranked ?? [];
+  $("lp-empty").hidden = games.length > 0;
+  $("lp-body").hidden = games.length === 0;
+  const solo = found.profile.solo?.tier ? found.profile.solo : null;
+  const aside = solo ? lpRank(solo) : "non classé en solo/duo";
+  if ($("lp-aside").textContent !== aside) $("lp-aside").textContent = aside;
+  const width = $("lp-chart").clientWidth;
+  const key = `form|${width}|${found.riotId}|${JSON.stringify(games.map((g) => g.gameId))}`;
+  if (key === lpDrawn || !width) return;
+  lpDrawn = key;
+  if (!games.length) return $("lp-chart").replaceChildren();
+  const wins = games.filter((g) => g.win).length;
+  $("lp-net").replaceChildren(...record(wins, games.length - wins));
+  $("lp-sub").textContent = games.length > 1 ? `sur ses ${games.length} dernières en solo/duo` : "sur sa dernière en solo/duo";
+  // Victoires moins défaites après chaque partie, en partant de 0 avant la plus ancienne.
+  let net = 0;
+  const points = [{ value: 0, kind: "start", tip: () => [el("strong", "", "Départ"), el("span", "muted", ago(games[0].date))] }];
+  games.forEach((g, i) => {
+    net += g.win ? 1 : -1;
+    const after = net;
+    const last = i === games.length - 1;
+    points.push({
+      value: after,
+      kind: g.win ? "win" : "loss",
+      tip: () => [
+        el("strong", "", `Bilan ${netText(after)}`),
+        el("span", "", `${g.win ? "Victoire" : "Défaite"} · ${g.champion}`),
+        last && solo && el("span", "", `Aujourd'hui : ${lpRank(solo)}`),
+        el("span", "muted", ago(ended(g))),
+      ].filter(Boolean),
+    });
+  });
+  // Repères tous les 1, 2, 5 ou 10 d'écart (6 lignes au plus), 0 toujours parmi eux.
+  const values = points.map((p) => p.value);
+  const [lowest, highest] = [Math.min(...values) - 0.5, Math.max(...values) + 0.5];
+  const step = [1, 2, 5, 10].find((s) => Math.ceil(highest / s) - Math.floor(lowest / s) <= 5) ?? 20;
+  const scale = { low: Math.floor(lowest / step) * step, high: Math.ceil(highest / step) * step, step, every: 1, label: netText, zero: 0 };
+  drawCurve(width, points, scale, `Sa forme en solo/duo : ${wins} victoires et ${games.length - wins} défaites sur ses ${games.length} dernières classées`);
+}
+
+// Dessine une courbe dans la carte : `points` ({ value, kind : « win », « loss » ou « start », tip : les lignes de sa
+// bulle }) ; `scale` : { low, high, step (écart entre deux lignes de la grille), every (un repère toutes les
+// `every` lignes), label (texte d'un repère), zero (ligne marquée, facultative) }. Au survol, la ligne verticale va
+// au point le plus proche et sa bulle s'affiche au-dessus.
+function drawCurve(width, points, scale, aria) {
+  const { height, left, right, top, bottom } = LP_VIEW;
+  const { low, high, step, every, label } = scale;
   const x = (i) => left + (i * (width - left - right)) / (points.length - 1);
   const y = (v) => top + ((high - v) * (height - top - bottom)) / (high - low);
   const svg = svgEl("svg", { viewBox: `0 0 ${width} ${height}`, height, role: "img" });
-  svg.setAttribute("aria-label", `Tes LP en solo/duo sur tes ${games.length} dernières classées : ${net > 0 ? "+" : ""}${net} LP`);
-  // Une limite de division tous les 100 ; repères un sur deux si la courbe en traverse beaucoup.
-  const lines = [];
-  for (let v = low; v <= high; v += 100) lines.push(v);
-  const every = lines.length > 5 ? 2 : 1;
-  lines.forEach((v, i) => {
-    svg.append(svgEl("line", { class: "lp-grid", x1: left, x2: width - right, y1: y(v), y2: y(v) }));
+  svg.setAttribute("aria-label", aria);
+  for (let v = low, i = 0; v <= high; v += step, i++) {
+    svg.append(svgEl("line", { class: `lp-grid${v === scale.zero ? " zero" : ""}`, x1: left, x2: width - right, y1: y(v), y2: y(v) }));
     if (i % every === 0) {
       const tick = svgEl("text", { class: "lp-tick", x: left - 6, y: y(v) + 3.5, "text-anchor": "end" });
-      tick.textContent = lpTick(v);
+      tick.textContent = label(v);
       svg.append(tick);
     }
-  });
+  }
   const path = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
   const floor = (height - bottom).toFixed(1);
   svg.append(svgEl("path", { class: "lp-area", d: `${path} L${x(points.length - 1).toFixed(1)},${floor} L${x(0).toFixed(1)},${floor} Z` }));
@@ -390,10 +478,8 @@ function renderLp(profile, show) {
   const cross = svgEl("line", { class: "lp-cross", y1: top, y2: height - bottom, visibility: "hidden" });
   svg.append(cross);
   points.forEach((p, i) => {
-    const kind = p.gameId ? (p.win ? "win" : "loss") : "start";
-    svg.append(svgEl("circle", { class: `lp-dot ${kind}`, cx: x(i), cy: y(p.value), r: p.gameId ? 4 : 3 }));
+    svg.append(svgEl("circle", { class: `lp-dot ${p.kind}`, cx: x(i), cy: y(p.value), r: p.kind === "start" ? 3 : 4 }));
   });
-  // Survol : la ligne verticale va au point le plus proche, la bulle dit la partie et le rang après elle.
   const hit = svgEl("rect", { class: "lp-hit", x: left, y: 0, width: width - left - right, height });
   svg.append(hit);
   const tip = el("div", "lp-tip");
@@ -402,21 +488,12 @@ function renderLp(profile, show) {
     const matrix = svg.getScreenCTM();
     if (!matrix) return;
     const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-    const step = (width - left - right) / (points.length - 1);
-    const i = Math.max(0, Math.min(points.length - 1, Math.round((at.x - left) / step)));
-    const p = points[i];
+    const stepX = (width - left - right) / (points.length - 1);
+    const i = Math.max(0, Math.min(points.length - 1, Math.round((at.x - left) / stepX)));
     cross.setAttribute("x1", x(i));
     cross.setAttribute("x2", x(i));
     cross.setAttribute("visibility", "visible");
-    const rows = p.gameId
-      ? [
-          el("strong", "", `${p.change > 0 ? "+" : p.change < 0 ? "−" : "±"}${Math.abs(p.change)} LP`),
-          el("span", "", `${p.win ? "Victoire" : "Défaite"} · ${p.champion}`),
-          el("span", "", lpRank(p)),
-          el("span", "muted", ago(p.date)),
-        ]
-      : [el("strong", "", "Départ"), el("span", "", lpRank(p))];
-    tip.replaceChildren(...rows);
+    tip.replaceChildren(...points[i].tip());
     tip.hidden = false;
     // Bulle au-dessus du point, sans sortir de la carte.
     const share = x(i) / width;
@@ -431,10 +508,19 @@ function renderLp(profile, show) {
   $("lp-chart").replaceChildren(svg, tip);
 }
 
-function renderStats(state, show) {
+// Stats par champion : les tiennes (`mine`, parties suivies par l'app) ou celles d'un joueur cherché (search.rs,
+// champions : ses 20 dernières parties). Refaites seulement si elles changent.
+function renderStats(champions, show, mine) {
   $("stats").hidden = !show;
   if (!show) return;
-  const champions = state.history?.champions ?? [];
+  const key = `${mine}|${JSON.stringify(champions)}`;
+  if ($("stats").dataset.key === key) return;
+  $("stats").dataset.key = key;
+  $("stats-title").textContent = mine ? "TES STATS" : "SES STATS";
+  $("stats-aside").textContent = mine ? "parties suivies par l'app" : "ses 20 dernières parties";
+  $("stats-empty").textContent = mine
+    ? "Tes stats par champion arrivent avec ta première partie jouée avec l'app ouverte."
+    : "Aucune partie sur la Faille ou en ARAM dans ses 20 dernières parties.";
   $("stats-empty").hidden = champions.length > 0;
   $("stats-champions").replaceChildren(
     ...champions.map((t) => {

@@ -18,8 +18,6 @@ pub struct Game {
     pub ready: bool,
     /// Temps de jeu en secondes.
     pub game_time: f64,
-    /// File de la partie (420 : solo/duo, 440 : flexible…), pour le profil d'un joueur de ta partie ; 0 si inconnue.
-    pub queue_id: i64,
     pub champion: String,
     pub level: u64,
     pub kills: u64,
@@ -290,7 +288,7 @@ impl Tracker {
         // Prix des objets, pour la valeur des inventaires (lus une fois).
         self.assets.load_items().await;
         let loading = match &self.game {
-            Some(g) => Game { queue_id: g.queue_id, allies: g.allies.clone(), enemies: g.enemies.clone(), ..Default::default() },
+            Some(g) => Game { allies: g.allies.clone(), enemies: g.enemies.clone(), ..Default::default() },
             None => Game::default(),
         };
         let Some(me) = self.get(&format!("{LIVE_CLIENT}/activeplayer"), None).await else {
@@ -471,7 +469,6 @@ impl Tracker {
         Game {
             ready: true,
             game_time: stats["gameTime"].as_f64().unwrap_or(0.0),
-            queue_id: self.game.as_ref().map_or(0, |g| g.queue_id),
             champion: p["championName"].as_str().unwrap_or("?").to_string(),
             level: p["level"].as_u64().unwrap_or(0),
             kills: score("kills"),
