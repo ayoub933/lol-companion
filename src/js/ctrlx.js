@@ -50,14 +50,17 @@ function renderPanel(game) {
   }
 }
 
-// Une carte par joueur, gardée d'un tour à l'autre : son illustration ne se recharge pas.
+// Une carte par joueur, gardée d'un tour à l'autre : son illustration ne se recharge pas. En face, ton vis-à-vis
+// (le joueur à ton poste) est encadré en orange, comme ta carte l'est en bleu.
 function fillTeam(row, players, enemy, ready, everyone) {
   const ids = players.map((p) => p.championId).join(",");
   if (row.dataset.ids !== ids) {
     row.dataset.ids = ids;
     row.replaceChildren(...players.map(() => panelCard(enemy)));
   }
-  players.forEach((player, i) => fillCard(row.children[i], player, ready, everyone));
+  const myLane = everyone.find((p) => p.me)?.position;
+  const facing = (player) => enemy && Boolean(LANE_NAMES[player.position]) && player.position === myLane;
+  players.forEach((player, i) => fillCard(row.children[i], player, ready, everyone, facing(player)));
 }
 
 function panelCard(enemy) {
@@ -72,11 +75,12 @@ function panelCard(enemy) {
   return card;
 }
 
-function fillCard(card, player, ready, everyone) {
-  const key = JSON.stringify([player, ready, kdaRatio]);
+function fillCard(card, player, ready, everyone, opponent) {
+  const key = JSON.stringify([player, ready, kdaRatio, opponent]);
   if (card.dataset.key === key) return;
   card.dataset.key = key;
   card.classList.toggle("me", player.me);
+  card.classList.toggle("opp", opponent);
   setImage(card.querySelector(".pb-skin"), iconUrl(`loadscreen-${player.skinId || player.championId * 1000}`));
   const mates = player.group ? everyone.filter((q) => q !== player && q.group === player.group).map((q) => q.champion) : [];
   const recent = player.recent;
@@ -92,8 +96,13 @@ function fillCard(card, player, ready, everyone) {
   live.hidden = !ready;
   live.textContent = ready ? `niv. ${player.level} · ${player.kills}/${player.deaths}/${player.assists}` : "";
   const name = player.riotId ? player.riotId.split("#")[0] : player.rankHidden ? "Joueur masqué" : "";
+  // Le nom du champion se coupe s'il est trop long, jamais l'étiquette « TOI » ou « VIS-À-VIS ».
   card.querySelector(".pb-who").replaceChildren(
-    el("span", "pb-champ", [upper(player.champion), player.me && el("span", "pb-me", "TOI")]),
+    el("span", "pb-champ-row", [
+      el("span", "pb-champ", upper(player.champion)),
+      player.me && el("span", "pb-me", "TOI"),
+      opponent && el("span", "pb-me opp", "VIS-À-VIS"),
+    ]),
     el("span", "pb-name", name),
   );
   // Rang, champion, saison et préférés (traits entre eux), ou un message (mode streamer, pas de saison…).

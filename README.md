@@ -396,7 +396,9 @@ apps, et arrive aussi au jeu. Il faut LoL en « Sans bordure », comme pour les 
 Par-dessus le jeu, l'app montre les 10 joueurs en cartes espacées, comme l'écran de chargement : ton équipe en
 haut, sous « TON ÉQUIPE » en bleu, celle d'en face en bas, sous « EN FACE » en orange, chacune rangée par poste ;
 le fond des cartes est à peine teinté de la couleur de l'équipe. Ta carte a un cadre bleu clair et « TOI » après
-ton champion. Chaque carte :
+ton champion ; celle de ton vis-à-vis (le joueur d'en face à ton poste), un cadre orange et « VIS-À-VIS » après
+son champion, sans rien changer aux autres cartes. Si le nom du champion est trop long, c'est lui qui se coupe,
+jamais l'étiquette. Chaque carte :
 - l'illustration de chargement de son skin (chroma compris), son champion, son pseudo ; ses pastilles (venu en
   groupe, déjà croisé, smurf, OTP, série de 3 ou plus) ; en partie, son niveau et son score ;
 - son rang (« Émeraude II · 45 LP ») ;
