@@ -228,7 +228,7 @@ function renderFaceoff(game) {
 
 // Rang d'un joueur de la partie : emblème et division, « Non classé », « Rang masqué » (mode streamer) ou « — ».
 // Fiche rapide d'après ses dernières parties (lues pendant le chargement) : sa série en cours, à partir de 3 d'affilée,
-// et ses parties sur son champion, avec le % à partir de 3 parties (en dessous, il ne veut rien dire).
+// et ses parties sur son champion (« 13 sur 19 »), avec le % à partir de 3 parties (en dessous, il ne veut rien dire).
 function recentLine(player) {
   const recent = player.recent;
   if (!recent?.games) return null;
@@ -239,9 +239,13 @@ function recentLine(player) {
     parts.push(el("span", `streak ${won ? "win" : "loss"}`, `${Math.abs(streak)} ${won ? "V" : "D"} d'affilée`));
   }
   const rate = on >= 3 ? ` · ${Math.round((wins / on) * 100)} %` : "";
-  parts.push(el("span", "", on ? `${player.champion} : ${on} sur ${games}${rate}` : `${player.champion} : 0 sur ses ${games} dernières`));
+  // Sans le nom du champion (déjà en tête de la case) : la ligne tient sans passer à la ligne.
+  parts.push(el("span", "", on ? `${on} sur ${games}${rate}` : `0 sur ses ${games} dernières`));
   const line = el("span", "recent", parts);
-  line.title = `D'après ses ${games} dernières parties (toutes files, sans les parties annulées)`;
+  line.title = on
+    ? `${player.champion} : ${on} de ses ${games} dernières parties${on >= 3 ? `, ${Math.round((wins / on) * 100)} % de victoires` : ""}`
+    : `${player.champion} : aucune de ses ${games} dernières parties`;
+  line.title += " (toutes files, sans les parties annulées)";
   return line;
 }
 

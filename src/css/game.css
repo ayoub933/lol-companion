@@ -59,13 +59,14 @@
   padding: 0 22px 0 18px;
   clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
 }
+/* Kills : fonds d'équipe marqués mais sombres, le chiffre en clair (pas d'aplat vif, plus reposant). */
 .kills.us {
-  background: var(--accent);
+  background: var(--ally-strong);
   color: #fff;
 }
 .kills.them {
-  background: var(--enemy);
-  color: var(--bg);
+  background: var(--enemy-strong);
+  color: var(--enemy-text);
 }
 /* L'or en objets sur fond sombre : la case de l'écart, au milieu, ressort. */
 .worth.us {
@@ -87,8 +88,8 @@
 }
 .clock {
   height: 58px;
-  background: var(--text);
-  color: var(--bg);
+  background: var(--chip);
+  color: var(--text);
   font-size: 27px;
 }
 .gold-gap {
@@ -106,16 +107,17 @@
   font-size: 34px;
   line-height: 1;
 }
-/* Couleur de l'équipe devant : bleu (la tienne) ou orange (en face) ; gris à égalité. */
+/* Couleur de l'équipe devant : fond bleu (la tienne) ou orange (en face), sombre, et le chiffre de sa couleur ;
+   gris à égalité. */
 .gold-gap.pos,
 .lane.pos {
-  background: var(--accent);
-  color: #fff;
+  background: var(--ally-strong);
+  color: var(--accent-light);
 }
 .gold-gap.neg,
 .lane.neg {
-  background: var(--enemy);
-  color: var(--bg);
+  background: var(--enemy-strong);
+  color: var(--enemy-text);
 }
 
 .loading {
@@ -518,24 +520,26 @@ body:not(.board) .worth .tag {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 7px 16px 7px 9px;
+  padding: 6px 16px 6px 9px;
   background: var(--ally-bg);
   clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
 }
 .fcell.enemy {
   flex-direction: row-reverse;
-  padding: 7px 9px 7px 16px;
+  padding: 6px 9px 6px 16px;
   background: var(--enemy-bg);
   text-align: right;
   clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
 }
+/* Toi et ton vis-à-vis : fond d'équipe plus marqué et un liseré de couleur sur le bord extérieur (pas d'aplat
+   vif). */
 .fcell.me {
-  background: var(--accent);
-  color: #fff;
+  background: var(--ally-strong);
+  box-shadow: inset 4px 0 0 var(--accent-light);
 }
 .fcell.opp {
-  background: var(--enemy);
-  color: var(--bg);
+  background: var(--enemy-strong);
+  box-shadow: inset -4px 0 0 var(--enemy);
 }
 .fcell.empty {
   opacity: 0.55;
@@ -548,7 +552,7 @@ body:not(.board) .worth .tag {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
 }
 .fcell.enemy .txt {
   align-items: flex-end;
@@ -558,7 +562,7 @@ body:not(.board) .worth .tag {
   font-family: var(--display);
   font-style: italic;
   font-weight: 800;
-  font-size: 20px;
+  font-size: 21px;
   line-height: 1.05;
   white-space: nowrap;
   overflow: hidden;
@@ -574,8 +578,20 @@ body:not(.board) .worth .tag {
 .fcell.enemy .fhead {
   flex-direction: row-reverse;
 }
+/* Fenêtre étroite (les lignes prennent la hauteur qu'il faut) : les pastilles passent sous le nom plutôt que de le
+   couper. */
+body:not(.board) .fhead {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+body:not(.board) .fhead .fname {
+  flex: none;
+}
+body:not(.board) .fhead > :not(.fname) {
+  margin: 0;
+}
 /* Maillon des joueurs venus ensemble (duo, groupe) : pastille ronde, brillante (dégradé et halo), une couleur par
-   groupe. Le liseré sombre la détache aussi des cases bleue (toi) et orange (ton adversaire). */
+   groupe. Le liseré sombre la détache du fond de la case. */
 .link {
   --light: #fff4c7;
   --main: #ffc62e;
@@ -584,10 +600,10 @@ body:not(.board) .worth .tag {
   flex: none;
   display: grid;
   place-items: center;
-  width: 27px;
-  height: 27px;
-  /* Plus haute que le nom (21 px) sans agrandir la case : elle déborde un peu au-dessus et en dessous. */
-  margin: -3px 0;
+  width: 31px;
+  height: 31px;
+  /* Plus haute que le nom (22 px) sans agrandir la case : elle déborde un peu au-dessus et en dessous. */
+  margin: -5px 0;
   border-radius: 50%;
   color: var(--ink);
   background: linear-gradient(155deg, var(--light), var(--main) 48%, var(--dark));
@@ -612,8 +628,8 @@ body:not(.board) .worth .tag {
   --ink: #3e0925;
 }
 .link svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.6;
@@ -625,17 +641,17 @@ body:not(.board) .worth .tag {
   flex: none;
   display: grid;
   place-items: center;
-  width: 25px;
-  height: 25px;
-  margin: -2px 0;
-  border-radius: 7px;
+  width: 29px;
+  height: 29px;
+  margin: -4px 0;
+  border-radius: 8px;
   color: #16171c;
   background: linear-gradient(155deg, #ffffff, #d3d7e1 48%, #8a909e);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 9px 1px rgba(226, 232, 248, 0.6);
 }
 .met svg {
-  width: 18px;
-  height: 18px;
+  width: 21px;
+  height: 21px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.4;
@@ -643,19 +659,19 @@ body:not(.board) .worth .tag {
   stroke-linejoin: round;
 }
 /* Smurf probable : hexagone rouge avec un masque, une forme à part (ni ronde comme les groupes, ni carrée comme
-   les joueurs déjà croisés). Le liseré sombre et le halo la détachent des cases bleue et orange. */
+   les joueurs déjà croisés). Le liseré sombre et le halo la détachent du fond de la case. */
 .smurf {
   flex: none;
   display: grid;
   place-items: center;
-  width: 27px;
-  height: 27px;
-  margin: -3px 0;
+  width: 31px;
+  height: 31px;
+  margin: -5px 0;
   filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 6px rgba(255, 64, 88, 0.85));
 }
 .smurf svg {
-  width: 27px;
-  height: 27px;
+  width: 31px;
+  height: 31px;
 }
 .smurf .hex {
   fill: #ff4058;
@@ -671,30 +687,35 @@ body:not(.board) .worth .tag {
 /* OTP (il joue surtout ce champion) : pastille « OTP » vert vif, en texte pour qu'elle se lise d'un coup d'œil. */
 .otp {
   flex: none;
-  padding: 2px 6px 1px;
-  margin: -2px 0;
+  padding: 3px 8px 2px;
+  margin: -4px 0;
   border-radius: 4px;
   background: linear-gradient(155deg, #e9ffcf, #9be35a 55%, #5ca52a);
   color: #12300a;
   font-family: var(--display);
   font-style: italic;
   font-weight: 800;
-  font-size: 12px;
+  font-size: 15px;
   letter-spacing: 0.05em;
   line-height: 1.3;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 8px 1px rgba(155, 227, 90, 0.6);
 }
+/* Sous le nom, plus grand et plus clair qu'avant pour se lire d'un coup d'œil : niveau et score, puis rang et
+   fiche rapide. */
 .fcell .line {
-  font-size: 12px;
-  color: var(--text-2);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--text);
   white-space: nowrap;
 }
 .fcell .rank {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
-  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-2);
   white-space: nowrap;
 }
 .fcell.enemy .rank {
@@ -720,8 +741,8 @@ body:not(.board) .worth .tag {
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 6px;
-  font-size: 12px;
-  color: var(--muted);
+  font-size: 14px;
+  color: var(--text-2);
   line-height: 1.3;
 }
 .fcell.enemy .recent {
@@ -739,21 +760,6 @@ body:not(.board) .worth .tag {
 .streak.loss {
   background: var(--defeat-tint);
   color: var(--defeat);
-}
-.fcell.me .line,
-.fcell.me .rank,
-.fcell.me .recent {
-  color: #fff;
-}
-.fcell.opp .line,
-.fcell.opp .rank,
-.fcell.opp .recent {
-  color: var(--bg);
-}
-/* Sur ta case (bleue) et celle de ton adversaire (orange) : pastilles pleines, lisibles sur la couleur. */
-.fcell.me .streak,
-.fcell.opp .streak {
-  background: var(--bg);
 }
 /* Case du milieu : le couloir et son écart d'or, à la couleur du joueur devant (règles avec .gold-gap). */
 .lane {
