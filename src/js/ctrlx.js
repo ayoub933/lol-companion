@@ -69,7 +69,7 @@ function panelCard(enemy) {
   const skin = el("img", "pb-skin");
   skin.alt = "";
   card.append(
-    el("div", "pb-art", [skin, el("span", "pb-fade"), el("div", "pb-marks"), el("span", "pb-live"), el("div", "pb-who")]),
+    el("div", "pb-art", [skin, el("span", "pb-fade"), el("div", "pb-marks"), el("div", "pb-who")]),
     el("div", "pb-info"),
   );
   return card;
@@ -92,11 +92,14 @@ function fillCard(card, player, ready, everyone, opponent) {
   card.querySelector(".pb-marks").replaceChildren(
     ...[groupMark(player, mates), metMark(player), smurfMark(player), otpMark(player), streakMark].filter(Boolean),
   );
-  const live = card.querySelector(".pb-live");
-  live.hidden = !ready;
-  live.textContent = ready ? `niv. ${player.level} · ${player.kills}/${player.deaths}/${player.assists}` : "";
+  // En bas de l'illustration : son champion, puis son pseudo et, en partie, son niveau et son score à droite (pas au
+  // milieu de l'illustration : ses pastilles peuvent y prendre deux lignes).
   const name = player.riotId ? player.riotId.split("#")[0] : player.rankHidden ? "Joueur masqué" : "";
-  card.querySelector(".pb-who").replaceChildren(el("span", "pb-champ", upper(player.champion)), el("span", "pb-name", name));
+  const live = ready && el("span", "pb-live", `niv. ${player.level} · ${player.kills}/${player.deaths}/${player.assists}`);
+  card.querySelector(".pb-who").replaceChildren(
+    el("span", "pb-champ", upper(player.champion)),
+    el("span", "pb-sub", [el("span", "pb-name", name), live]),
+  );
   // Rang, champion, saison et préférés (traits entre eux), ou un message (mode streamer, pas de saison…).
   const info = panelInfo(player);
   card.querySelector(".pb-info").replaceChildren(...info);

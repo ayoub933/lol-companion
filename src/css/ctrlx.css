@@ -170,7 +170,6 @@ body[data-view="panel"] main {
   background: var(--panel);
 }
 .pb-marks,
-.pb-live,
 .pb-who {
   z-index: 1;
 }
@@ -190,7 +189,8 @@ body[data-view="panel"] main {
   height: 55%;
   background: linear-gradient(to bottom, transparent, rgba(12, 12, 16, 0.94));
 }
-/* En haut : venu en groupe, déjà croisé, smurf, OTP, série ; au-dessus du nom, niveau et score dans la partie. */
+/* En haut : venu en groupe, déjà croisé, smurf, OTP, série. Toutes ensemble, elles prennent deux lignes : un peu
+   plus petites que sur l'écran de partie, pour laisser la place au nom en bas de l'illustration. */
 .pb-marks {
   position: absolute;
   top: 6px;
@@ -204,21 +204,61 @@ body[data-view="panel"] main {
 .pb-marks > * {
   margin: 0;
 }
+.pb-marks .link,
+.pb-marks .smurf,
+.pb-marks .smurf svg {
+  width: 26px;
+  height: 26px;
+}
+.pb-marks .link svg {
+  width: 17px;
+  height: 17px;
+}
+.pb-marks .met {
+  height: 26px;
+  padding: 0 6px 0 3px;
+  gap: 3px;
+}
+.pb-marks .met .icon {
+  width: 20px;
+  height: 20px;
+}
+.pb-marks .met-clock svg {
+  width: 17px;
+  height: 17px;
+}
+.pb-marks .met-ago {
+  font-size: 15px;
+}
+.pb-marks .otp {
+  padding: 2px 7px 1px;
+  font-size: 13px;
+}
 .pb-marks .streak {
   font-size: 12px;
   line-height: 1.6;
   background: rgba(12, 12, 16, 0.8);
 }
+/* Sous le champion : son pseudo (coupé s'il est trop long) et, en partie, son niveau et son score. */
+.pb-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pb-sub .pb-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .pb-live {
-  position: absolute;
-  right: 6px;
-  bottom: 46px;
-  padding: 1px 6px;
+  flex: none;
+  padding: 0 5px;
   background: rgba(12, 12, 16, 0.8);
   color: var(--text);
   font-family: var(--display);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.4;
   white-space: nowrap;
 }
 .pb-who {

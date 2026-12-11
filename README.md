@@ -400,8 +400,9 @@ le fond des cartes est à peine teinté de la couleur de l'équipe. Ta carte (en
 vis-à-vis, le joueur d'en face à ton poste (en orange), ressortent sans étiquette : bandeau plus épais en haut,
 coin replié en haut à droite, liseré, lueur sur les bords de l'illustration, nom et bas de la carte teintés.
 Tout reste dans la carte : les autres cartes ne changent pas. Chaque carte :
-- l'illustration de chargement de son skin (chroma compris), son champion, son pseudo ; ses pastilles (venu en
-  groupe, déjà croisé, smurf, OTP, série de 3 ou plus) ; en partie, son niveau et son score ;
+- l'illustration de chargement de son skin (chroma compris), son champion, son pseudo ; ses pastilles en haut
+  (venu en groupe, déjà croisé, smurf, OTP, série de 3 ou plus : toutes ensemble, elles tiennent sur deux
+  lignes) ; en partie, son niveau et son score, à droite de son pseudo ;
 - son rang (« Émeraude II · 45 LP ») ;
 - sa saison en classée (solo et flexible ensemble) d'après OP.GG, en gros et sans libellés pour se lire d'un coup
   d'œil : % de victoires, parties et KDA sur le champion qu'il joue (son icône devant), puis sur toute sa saison
