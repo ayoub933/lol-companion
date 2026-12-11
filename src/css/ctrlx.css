@@ -305,9 +305,11 @@ body[data-view="panel"] main {
   padding: 3px 6px;
   overflow: hidden;
 }
+/* Son rang, au milieu de la carte : l'emblème, la division et les LP. */
 .pb-rank {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   min-height: 20px;
   font-size: 12px;

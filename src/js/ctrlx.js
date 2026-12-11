@@ -130,14 +130,14 @@ function glyph(name, title = "") {
 // (l'étoile devant).
 function panelInfo(player) {
   if (player.rankHidden || !player.riotId) return [el("p", "pb-wait", "Mode streamer : rang et saison masqués")];
-  // Son rang en entier : « Émeraude II · 45 LP ».
+  // Son rang, sans son nom : l'emblème, la division et les LP (« II · 45 LP », les LP seuls à partir de Maître). Le
+  // nom au survol de l'emblème, ou à sa place si l'image manque.
   const tier = player.rank?.tier;
+  const division = tier && !APEX.includes(tier) ? player.rank.division : "";
   const rank = el(
     "div",
     "pb-rank",
-    tier
-      ? [emblem(tier, "small", true), `${TIERS[tier] ?? tier}${player.rank.division ? ` ${player.rank.division}` : ""} · ${whole(player.rank.lp)} LP`]
-      : [player.rank ? "Non classé" : "—"],
+    tier ? [emblem(tier, "small"), `${division ? `${division} · ` : ""}${whole(player.rank.lp)} LP`] : [player.rank ? "Non classé" : "—"],
   );
   const season = player.season;
   if (!season) return [rank, el("p", "pb-wait", player.seasonError || "Saison : lecture d'OP.GG…")];
