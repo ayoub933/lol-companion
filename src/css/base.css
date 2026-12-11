@@ -30,9 +30,10 @@
   --accent: #2456d6;
   --accent-light: #8eaef0;
   --ally-bg: #182240;
-  /* Fonds d'équipe plus marqués, sans aplat vif (toi, l'équipe devant) : écran de partie. */
-  --ally-strong: #213a78;
-  --enemy-strong: #5a321f;
+  /* Aplats d'équipe de l'écran de partie (kills, écarts d'or, toi et ton vis-à-vis) : le bleu et l'orange un peu
+     adoucis. */
+  --ally-fill: #3258b8;
+  --enemy-fill: #ef752e;
   --enemy: #ff7a2f;
   --enemy-text: #ff8f52;
   --enemy-bg: #3e261f;

@@ -309,9 +309,9 @@ Le terminal note les parties lues, celles jouées ensemble et les joueurs crois�
 Une fois la partie lancée :
 - deux bandes : les éliminations de chaque équipe et le temps de jeu, puis l'or en objets de chaque
   équipe (valeur de ses objets au prix de la boutique, l'or en poche ne compte pas) avec l'écart en
-  grand au milieu, sur une case bleu foncé si ton équipe est devant, brun orangé si c'est l'équipe d'en face,
-  le chiffre de la couleur de l'équipe (grise à moins de 100 pièces d'écart). Pas d'aplat vif : les fonds
-  restent sombres, la couleur est sur les chiffres ;
+  grand au milieu, sur une case bleue si ton équipe est devant, orange si c'est l'équipe d'en face
+  (grise à moins de 100 pièces d'écart). Ce bleu et cet orange, comme ceux de ta case et de celle de ton
+  vis-à-vis, sont un peu adoucis pour ne pas fatiguer l'œil ;
 - ta carte : ton skin, KDA, CS, or en poche ;
 - en dessous, « TON BUILD » (un peu plus de la moitié de la colonne), le même build que le panneau sur le jeu mais en détail
   (au survol d'une icône : nom et prix) :
@@ -333,9 +333,8 @@ Une fois la partie lancée :
 - le face-à-face, couloir par couloir : niveau, KDA et rang de chacun, et au milieu l'écart d'or
   du couloir, sur une case aux mêmes couleurs. Sous chaque nom, en clair et assez grand pour se lire d'un
   coup d'œil : niveau et KDA, puis rang et fiche rapide ; les pastilles (groupe, déjà croisé, smurf, OTP) sont
-  grandes aussi. Ta case et celle de ton vis-à-vis : un fond un peu plus marqué et un liseré sur le bord
-  (bleu clair pour toi, orange pour lui). En fenêtre étroite, les pastilles passent sous le nom plutôt que
-  de le couper. Sans postes (ARAM...), les deux équipes côte à côte. « Rang masqué » : joueur en mode
+  grandes aussi. Ta case est en bleu, celle de ton vis-à-vis en orange. En fenêtre étroite, les pastilles
+  passent sous le nom plutôt que de le couper. Sans postes (ARAM...), les deux équipes côte à côte. « Rang masqué » : joueur en mode
   streamer.
 
 Deux choses s'affichent par-dessus le jeu : le panneau des objets (en tenant Tab, ou toute la partie
