@@ -632,28 +632,55 @@ body:not(.board) .fhead > :not(.fname) {
   stroke-width: 2.6;
   stroke-linecap: round;
 }
-/* Joueur déjà croisé dans une de tes 3 dernières parties : pastille carrée argentée, pour ne pas la confondre avec
-   le maillon des groupes. */
+/* Joueur déjà croisé dans une de tes 3 dernières parties : pastille argentée aux coins carrés (pas ronde comme
+   les groupes), avec l'horloge, l'icône du champion qu'il jouait alors et il y a combien de parties (« −1 »).
+   L'icône est cerclée de bleu s'il était avec toi, d'orange s'il était contre toi. */
 .met {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 29px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   height: 29px;
+  box-sizing: border-box;
+  padding: 0 7px 0 4px;
   margin: -4px 0;
   border-radius: 8px;
   color: #16171c;
   background: linear-gradient(155deg, #ffffff, #d3d7e1 48%, #8a909e);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 9px 1px rgba(226, 232, 248, 0.6);
 }
-.met svg {
-  width: 21px;
-  height: 21px;
+.met-clock {
+  display: grid;
+  place-items: center;
+}
+.met-clock svg {
+  width: 19px;
+  height: 19px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.met .icon {
+  width: 22px;
+  height: 22px;
+  clip-path: none;
+  border-radius: 4px;
+  font-size: 10px;
+}
+.met.was-ally .icon {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.met.was-enemy .icon {
+  box-shadow: 0 0 0 2px var(--enemy);
+}
+.met-ago {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1;
 }
 /* Smurf probable : hexagone rouge avec un masque, une forme à part (ni ronde comme les groupes, ni carrée comme
    les joueurs déjà croisés). Le liseré sombre et le halo la détachent des cases bleue et orange. */

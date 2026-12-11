@@ -268,9 +268,11 @@ ensemble, du même côté, sont venus ensemble (une seule partie en commun peut 
 Un duo qui n'a encore jamais joué ensemble n'est donc pas repéré, et les joueurs en mode streamer ne peuvent
 pas être vérifiés.
 
-**Joueurs déjà croisés** : une pastille carrée argentée (une horloge qui recule) à côté des joueurs, alliés
-ou adversaires, qui étaient dans une de tes 3 dernières parties sans être venus avec toi ; au survol, quand
-(dernière, avant-dernière ou 3e partie), le champion qu'il jouait et s'il était avec toi ou contre toi.
+**Joueurs déjà croisés** : une bulle argentée à côté des joueurs, alliés ou adversaires, qui étaient dans une
+de tes 3 dernières parties sans être venus avec toi. Elle part d'une horloge qui recule et s'élargit avec
+l'icône du champion que ce joueur jouait alors (cerclée de bleu s'il était avec toi, d'orange s'il était contre
+toi) et il y a combien de parties : « −1 » pour ta dernière partie, « −2 » pour l'avant-dernière, « −3 ». Sur
+l'écran de partie et au Ctrl+X ; au survol, le détail en toutes lettres.
 
 **Fiche rapide de chaque joueur**, sur la ligne de son rang, d'après ses 20 dernières parties (les mêmes, lues
 pour les duos ; toutes files, sans les parties annulées) :
@@ -394,10 +396,10 @@ apps, et arrive aussi au jeu. Il faut LoL en « Sans bordure », comme pour les 
 
 Par-dessus le jeu, l'app montre les 10 joueurs en cartes espacées, comme l'écran de chargement : ton équipe en
 haut, sous « TON ÉQUIPE » en bleu, celle d'en face en bas, sous « EN FACE » en orange, chacune rangée par poste ;
-le fond des cartes est à peine teinté de la couleur de l'équipe. Ta carte a un cadre bleu clair et « TOI » après
-ton champion ; celle de ton vis-à-vis (le joueur d'en face à ton poste), un cadre orange et « VIS-À-VIS » après
-son champion, sans rien changer aux autres cartes. Si le nom du champion est trop long, c'est lui qui se coupe,
-jamais l'étiquette. Chaque carte :
+le fond des cartes est à peine teinté de la couleur de l'équipe. Ta carte (en bleu clair) et celle de ton
+vis-à-vis, le joueur d'en face à ton poste (en orange), ressortent sans étiquette : bandeau plus épais en haut,
+coin replié en haut à droite, liseré, lueur sur les bords de l'illustration, nom et bas de la carte teintés.
+Tout reste dans la carte : les autres cartes ne changent pas. Chaque carte :
 - l'illustration de chargement de son skin (chroma compris), son champion, son pseudo ; ses pastilles (venu en
   groupe, déjà croisé, smurf, OTP, série de 3 ou plus) ; en partie, son niveau et son score ;
 - son rang (« Émeraude II · 45 LP ») ;

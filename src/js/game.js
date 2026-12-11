@@ -272,16 +272,24 @@ function groupMark(player, mates) {
   return node;
 }
 
-// Joueur déjà croisé (allié ou adversaire) dans une de tes 3 dernières parties. Dessin fixe (aucune donnée extérieure).
+// Joueur déjà croisé (allié ou adversaire) dans une de tes 3 dernières parties. Horloge : dessin fixe (aucune donnée
+// extérieure).
 const HISTORY = `<svg viewBox="0 0 24 24" aria-hidden="true">
   <path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.6"/><path d="M4 4.2v4.4h4.4"/><path d="M12 7.5v4.5l3 1.8"/>
 </svg>`;
 
+// Pastille argentée : l'horloge, l'icône du champion qu'il jouait alors (cerclée de bleu s'il était avec toi, d'orange
+// s'il était contre toi) et il y a combien de parties (« −1 » : ta dernière partie, « −2 » : l'avant-dernière).
 function metMark(player) {
   const met = player.met;
   if (!met) return null;
-  const node = el("span", "met");
-  node.innerHTML = HISTORY;
+  const clock = el("span", "met-clock");
+  clock.innerHTML = HISTORY;
+  const node = el("span", `met ${met.ally ? "was-ally" : "was-enemy"}`, [
+    clock,
+    champIcon(met.championId, met.champion),
+    el("span", "met-ago", `−${met.ago}`),
+  ]);
   const when = ["à ta dernière partie", "à ton avant-dernière partie", "il y a 3 parties"][met.ago - 1] ?? "récemment";
   node.title = `Déjà croisé ${when} : il jouait ${met.champion} ${met.ally ? "dans ton équipe" : "contre toi"}`;
   return node;

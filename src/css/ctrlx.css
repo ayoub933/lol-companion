@@ -107,15 +107,52 @@ body[data-view="panel"] main {
   border-top-color: var(--enemy);
   background: linear-gradient(rgba(255, 122, 47, 0.07), rgba(255, 122, 47, 0.07)), var(--card);
 }
-/* Ta carte : un cadre bleu clair tout autour, qui se repère d'un coup d'œil parmi les 10. Ton vis-à-vis (le joueur
-   d'en face à ton poste) : le même cadre en orange, sans rien cacher des autres cartes. */
+/* Ta carte (bleu clair) et celle de ton vis-à-vis, le joueur d'en face à ton poste (orange) : un bandeau plus épais
+   en haut, un coin replié de la couleur en haut à droite, un liseré tout autour, une lueur sur les bords de
+   l'illustration et le bas de la carte teinté. Tout reste à l'intérieur de la carte : les autres cartes ne sont
+   pas touchées. */
 .pb-card.me {
-  border-color: var(--accent-light);
-  box-shadow: 0 0 0 2px var(--accent-light), 0 0 14px rgba(142, 174, 240, 0.3);
+  --hl: var(--accent-light);
+  --hl-rgb: 142, 174, 240;
 }
 .pb-card.opp {
-  border-color: var(--enemy-text);
-  box-shadow: 0 0 0 2px var(--enemy-text), 0 0 14px rgba(255, 143, 82, 0.3);
+  --hl: var(--enemy-text);
+  --hl-rgb: 255, 143, 82;
+}
+.pb-card.me,
+.pb-card.opp {
+  border: 2px solid rgba(var(--hl-rgb), 0.8);
+  border-top: 6px solid var(--hl);
+}
+.pb-card.me .pb-art::after,
+.pb-card.opp .pb-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(var(--hl-rgb), 0.3), transparent 34%);
+  box-shadow: inset 0 0 30px rgba(var(--hl-rgb), 0.7);
+}
+.pb-card.me .pb-art::before,
+.pb-card.opp .pb-art::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  background: var(--hl);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.pb-card.me .pb-info,
+.pb-card.opp .pb-info {
+  background: linear-gradient(rgba(var(--hl-rgb), 0.16), rgba(var(--hl-rgb), 0.05));
+}
+.pb-card.me .pb-champ,
+.pb-card.opp .pb-champ {
+  color: var(--hl);
+  text-shadow: 0 0 12px rgba(var(--hl-rgb), 0.6);
 }
 .pb-card.profile-link {
   cursor: pointer;
@@ -125,10 +162,17 @@ body[data-view="panel"] main {
 }
 .pb-art {
   position: relative;
+  /* Ses pastilles et son texte passent au-dessus de la lueur de ta carte et de celle de ton vis-à-vis. */
+  isolation: isolate;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
   background: var(--panel);
+}
+.pb-marks,
+.pb-live,
+.pb-who {
+  z-index: 1;
 }
 .pb-skin {
   position: absolute;
@@ -192,15 +236,6 @@ body[data-view="panel"] main {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Le nom du champion et son étiquette (« TOI », « VIS-À-VIS ») : seul le nom se coupe. */
-.pb-champ-row {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-.pb-champ {
-  min-width: 0;
-}
 .pb-champ {
   font-family: var(--display);
   font-style: italic;
@@ -213,22 +248,6 @@ body[data-view="panel"] main {
 }
 .pb-card.enemy .pb-champ {
   color: var(--enemy-text);
-}
-/* « TOI » après ton champion, « VIS-À-VIS » après celui de ton vis-à-vis. */
-.pb-me {
-  flex: none;
-  margin-left: 7px;
-  padding: 2px 5px 1px;
-  background: var(--accent);
-  color: #fff;
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.08em;
-}
-.pb-me.opp {
-  background: var(--enemy);
-  color: var(--bg);
 }
 .pb-name {
   font-size: 12px;

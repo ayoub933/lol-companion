@@ -110,7 +110,8 @@ pub struct Met {
     pub ago: u8,
     /// true : il était dans ton équipe ; false : contre toi.
     pub ally: bool,
-    /// Le champion qu'il jouait.
+    /// Le champion qu'il jouait : son numéro (pour son icône) et son nom.
+    pub champion_id: i64,
     pub champion: String,
 }
 
@@ -625,7 +626,8 @@ impl Tracker {
         // Le champion que chacun jouait alors : son nom.
         let mut met = HashMap::new();
         for (champion_id, (ago, ally, then)) in found {
-            met.insert(champion_id, Met { ago, ally, champion: self.champ(base, password, then).await.name });
+            let champion = self.champ(base, password, then).await.name;
+            met.insert(champion_id, Met { ago, ally, champion_id: then, champion });
         }
         let Some(game) = &mut self.game else {
             return;

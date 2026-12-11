@@ -50,8 +50,8 @@ function renderPanel(game) {
   }
 }
 
-// Une carte par joueur, gardée d'un tour à l'autre : son illustration ne se recharge pas. En face, ton vis-à-vis
-// (le joueur à ton poste) est encadré en orange, comme ta carte l'est en bleu.
+// Une carte par joueur, gardée d'un tour à l'autre : son illustration ne se recharge pas. Ta carte (en bleu) et celle
+// de ton vis-à-vis, le joueur d'en face à ton poste (en orange), sont mises en valeur (voir css/ctrlx.css).
 function fillTeam(row, players, enemy, ready, everyone) {
   const ids = players.map((p) => p.championId).join(",");
   if (row.dataset.ids !== ids) {
@@ -96,15 +96,7 @@ function fillCard(card, player, ready, everyone, opponent) {
   live.hidden = !ready;
   live.textContent = ready ? `niv. ${player.level} · ${player.kills}/${player.deaths}/${player.assists}` : "";
   const name = player.riotId ? player.riotId.split("#")[0] : player.rankHidden ? "Joueur masqué" : "";
-  // Le nom du champion se coupe s'il est trop long, jamais l'étiquette « TOI » ou « VIS-À-VIS ».
-  card.querySelector(".pb-who").replaceChildren(
-    el("span", "pb-champ-row", [
-      el("span", "pb-champ", upper(player.champion)),
-      player.me && el("span", "pb-me", "TOI"),
-      opponent && el("span", "pb-me opp", "VIS-À-VIS"),
-    ]),
-    el("span", "pb-name", name),
-  );
+  card.querySelector(".pb-who").replaceChildren(el("span", "pb-champ", upper(player.champion)), el("span", "pb-name", name));
   // Rang, champion, saison et préférés (traits entre eux), ou un message (mode streamer, pas de saison…).
   const info = panelInfo(player);
   card.querySelector(".pb-info").replaceChildren(...info);
