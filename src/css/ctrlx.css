@@ -318,8 +318,10 @@ body[data-view="panel"] main {
   white-space: nowrap;
   overflow: hidden;
 }
+/* Un message à la place de ses stats (pas de saison, mode streamer…), au milieu comme son rang. */
 .pb-wait {
   margin: 0 0 auto;
+  text-align: center;
   font-size: 13px;
   color: var(--muted);
 }

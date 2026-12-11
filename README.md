@@ -404,7 +404,8 @@ Tout reste dans la carte : les autres cartes ne changent pas. Chaque carte :
   (venu en groupe, déjà croisé, smurf, OTP, série de 3 ou plus : toutes ensemble, elles tiennent sur deux
   lignes) ; en partie, son niveau et son score, à droite de son pseudo ;
 - son rang, au milieu, sans son nom : l'emblème, la division et les LP (« II · 45 LP » ; le nom au survol de
-  l'emblème) ;
+  l'emblème). Au milieu aussi, les messages à la place de ses stats (« Pas de classée cette saison », mode
+  streamer) ;
 - sa saison en classée (solo et flexible ensemble) d'après OP.GG, en gros et sans libellés pour se lire d'un coup
   d'œil : % de victoires, parties et KDA sur le champion qu'il joue (son icône devant), puis sur toute sa saison
   (une coupe devant) ; ses 3 champions les plus joués avec leur % de victoires (une étoile devant). Le KDA : par
