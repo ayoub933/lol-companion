@@ -139,6 +139,14 @@ body.board .hero.duel {
   background: var(--enemy);
   clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%);
 }
+/* Pas de données OP.GG sur ce duel : « — » et la barre en gris, moitié-moitié. */
+.duel-rates.none .rate {
+  color: var(--faint);
+}
+.duel-bar.none .me,
+.duel-bar.none .them {
+  background: var(--chip);
+}
 .duel-meta {
   display: flex;
   justify-content: space-between;

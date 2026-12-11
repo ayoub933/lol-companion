@@ -227,6 +227,8 @@ joués pour ce champion et ton poste, puis :
   joués au moins 100 fois (en dessous, un % élevé peut être du hasard), sinon le plus joué. L'autre choix
   du 1er et du 2e objet n'est jamais un des 3 objets principaux.
 - Si l'app a déjà enregistré des parties de ce duel, ton bilan s'affiche (« 2 V – 1 D »).
+- Si OP.GG n'a pas ce duel (trop peu de parties sur le patch, surtout dans ses premiers jours, ou duel rare),
+  le bloc du % de victoires reste, avec « — » et « pas de données OP.GG » ; ton bilan ne change rien à ça.
 
 **Kayn : forme rouge ou bleue.** L'analyse générale d'OP.GG mélange ses deux formes (sa page la plus jouée
 peut être bleue et son build rouge). Pour Kayn, l'app prend donc runes, sorts, build et set d'objets dans les

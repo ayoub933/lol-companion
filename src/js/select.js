@@ -129,9 +129,16 @@ function renderDuel(runes) {
   $("matchup-games").textContent = "";
   if (!ready) return;
   const stats = matchup && !matchup.error && matchup.games > 0;
-  $("duel-rates").hidden = !stats;
-  $("duel-bar").hidden = !stats;
-  $("matchup-games").textContent = stats ? `${whole(matchup.games)} parties analysées` : "";
+  // Duel absent des données d'OP.GG (trop peu de parties sur ce patch, ou duel rare) ou OP.GG sans réponse : le bloc
+  // reste, avec « — » et la raison, plutôt que de disparaître.
+  $("duel-rates").hidden = !matchup;
+  $("duel-bar").hidden = !matchup;
+  $("duel-rates").classList.toggle("none", !stats);
+  $("duel-bar").classList.toggle("none", !stats);
+  $("matchup-games").textContent = stats ? `${whole(matchup.games)} parties analysées` : matchup ? "pas de données OP.GG" : "";
+  $("rate-me").replaceChildren("—");
+  $("rate-them").replaceChildren("—");
+  $("bar-me").style.width = "50%";
   const edge = $("matchup-edge");
   edge.textContent = "";
   edge.className = "edge";
@@ -152,6 +159,7 @@ function renderDuel(runes) {
   const note = [];
   if (matchup?.error) note.push(`Duel contre ${matchup.opponent} : ${matchup.error}`);
   else if (matchup) {
+    if (!stats) note.push(`OP.GG n'a pas encore de parties de ce duel (début de patch, ou duel rare)`);
     const style = PLAY_STYLES[matchup.playStyle] ?? matchup.playStyle;
     if (style) note.push(style.charAt(0).toUpperCase() + style.slice(1));
     if (!matchup.applied) note.push("trop peu de parties : runes générales gardées");
