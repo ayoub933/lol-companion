@@ -318,6 +318,11 @@ pub struct Review {
     /// Repères de son poste (voir References) ; None tant qu'ils sont moins de REFERENCE_MIN joueurs.
     pub reference: Option<Reference>,
     pub teams: [TeamTotals; 2],
+    /// Écart d'or à chaque minute, puis à la fin de la partie, d'après sa chronologie dans le client
+    /// (/lol-match-history/v1/game-timelines/{id}) : (secondes, or gagné par son équipe − or gagné en face).
+    /// Vide sans la chronologie (écran de fin du client, partie dont le client ne la donne pas).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub gold_by_minute: Vec<(u32, i64)>,
 }
 
 /// Repères d'un poste : moyenne et écart-type de chaque chiffre chez les joueurs de ce poste dans tes parties
@@ -1126,7 +1131,40 @@ fn review_of(
         opponent_id: opponent.and_then(|i| participants[i]["championId"].as_i64()).unwrap_or(0),
         reference,
         teams: [totals(team), totals(&them)],
+        gold_by_minute: Vec::new(),
     }
+}
+
+/// Écart d'or à chaque minute (voir `Review::gold_by_minute`) pour le joueur qui a joué `champion_id`, d'après la
+/// chronologie de la partie. `game` : la partie dans l'historique du client, pour savoir qui est dans quelle équipe.
+pub fn gold_by_minute(timeline: &Value, game: &Value, champion_id: i64) -> Vec<(u32, i64)> {
+    let Some(participants) = game["participants"].as_array() else {
+        return Vec::new();
+    };
+    let Some(my_team) = participants.iter().find(|p| p["championId"] == champion_id).map(|p| &p["teamId"]) else {
+        return Vec::new();
+    };
+    // Numéro dans la partie → de son équipe ou non.
+    let ours: HashMap<i64, bool> = participants
+        .iter()
+        .filter_map(|p| Some((p["participantId"].as_i64()?, &p["teamId"] == my_team)))
+        .collect();
+    let frames = timeline["frames"].as_array().into_iter().flatten();
+    frames
+        .filter_map(|frame| {
+            let time = frame["timestamp"].as_u64().filter(|ms| *ms >= 1000)? / 1000;
+            // Or gagné depuis le début de la partie (dépensé compris), son équipe moins celle d'en face.
+            let gap = frame["participantFrames"]
+                .as_object()?
+                .values()
+                .filter_map(|p| {
+                    let total = p["totalGold"].as_i64()?;
+                    p["participantId"].as_i64().and_then(|id| ours.get(&id)).map(|mine| if *mine { total } else { -total })
+                })
+                .sum();
+            Some((time as u32, gap))
+        })
+        .collect()
 }
 
 /// Bilan de la partie pour le joueur de ce champion, avec les repères du compte connecté ; None pour une

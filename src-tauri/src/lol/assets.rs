@@ -293,6 +293,20 @@ impl Assets {
         let mut details = details.ok_or("Le client n'a pas donné le détail de cette partie.")?;
         // Sans objectifs ni premier sang (voir doc_from_end_of_game) : le bilan s'en passe, le score carry non.
         details.early = early;
+        // Le bilan : l'écart d'or minute par minute, d'après la chronologie de la partie (environ 75 ko pour 30
+        // minutes, réduits à une trentaine de chiffres). Pas pour l'écran de fin : le client n'a la chronologie
+        // qu'avec la partie dans son historique.
+        if let Some(review) = details.review.as_mut().filter(|_| !early) {
+            let timeline = self.client_json(&format!("/lol-match-history/v1/game-timelines/{game_id}"), true).await;
+            review.gold_by_minute = timeline
+                .zip(doc.as_ref())
+                .map(|(timeline, doc)| history::gold_by_minute(&timeline, doc, champion_id))
+                .unwrap_or_default();
+            match review.gold_by_minute.len() {
+                0 => eprintln!("[détail] pas de chronologie pour la partie {game_id}"),
+                n => eprintln!("[détail] partie {game_id} : écart d'or sur {n} minutes"),
+            }
+        }
         for player in details.teams.iter_mut().flat_map(|team| team.players.iter_mut()) {
             if player.puuid.is_empty() {
                 continue;
@@ -302,8 +316,9 @@ impl Assets {
                 .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
                 .map(|stats| rank_in(&stats, "RANKED_SOLO_5x5"));
         }
-        // Celle de l'écran de fin sera remplacée par celle de l'historique : pas gardée.
-        if !early {
+        // Celle de l'écran de fin sera remplacée par celle de l'historique : pas gardée. Sans chronologie non plus :
+        // le client la donnera peut-être à la prochaine ouverture.
+        if !early && details.review.as_ref().is_none_or(|review| !review.gold_by_minute.is_empty()) {
             self.matches.lock().unwrap().insert((game_id, champion_id), details.clone());
         }
         Ok(details)

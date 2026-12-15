@@ -254,7 +254,7 @@
 .rv-row .rv-them {
   color: var(--text-2);
 }
-/* Les deux équipes : leurs chiffres de part et d'autre d'une barre partagée (bleu : la sienne, orange : en face). */
+/* Les deux équipes (bleu : la sienne, orange : en face) : l'écart d'or, une barre par minute, puis leurs chiffres. */
 .rv-sides {
   margin-left: auto;
   display: flex;
@@ -271,36 +271,125 @@
   color: var(--enemy-text);
 }
 .rv-teams {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+  gap: 6px;
 }
-.rv-team-row {
-  display: grid;
-  grid-template-columns: 60px 42px minmax(0, 1fr) 42px;
-  align-items: center;
-  gap: 8px;
-  min-height: 20px;
-  padding: 1px 8px;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-.rv-team-row:nth-child(even) {
-  background: var(--panel);
-}
-.rv-us {
-  text-align: right;
+.rv-gold .rv-key,
+.rv-figure .rv-key {
+  font-family: var(--display);
   font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+/* L'écart d'or en fin de partie, en grand. */
+.rv-gold {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 2px;
+}
+.rv-gap {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1;
+}
+.rv-gap.us,
+.rv-pair .us {
   color: var(--accent-light);
 }
-.rv-team-row .rv-them {
-  font-weight: 700;
+.rv-gap.them,
+.rv-pair .them {
   color: var(--enemy-text);
+}
+.rv-when {
+  font-size: 12px;
+  color: var(--faint);
+}
+/* Une barre par minute, large de sa durée : vers le haut (bleu) quand sa propre équipe mène, vers le bas (orange)
+   sinon, à partir du trait du zéro (--zero : sa hauteur, d'après le plus grand écart de chaque côté). */
+.rv-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rv-bars {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 56px;
+}
+.rv-bars::before {
+  content: "";
+  position: absolute;
+  top: var(--zero);
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--line);
+}
+.rv-bar {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.rv-bar:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.rv-bar i {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.rv-bar .us {
+  bottom: calc(100% - var(--zero));
+  background: var(--accent);
+  border-radius: 2px 2px 0 0;
+}
+.rv-bar .them {
+  top: var(--zero);
+  background: var(--enemy);
+  border-radius: 0 0 2px 2px;
+}
+.rv-ticks {
+  position: relative;
+  height: 13px;
+  font-size: 11px;
+  line-height: 13px;
+  color: var(--faint);
+}
+.rv-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+/* Kills, dégâts, vision et objectifs : les deux chiffres en grand, au-dessus d'une barre partagée ; 4 par ligne. */
+.rv-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 12px;
+  padding: 6px 2px 0;
+  border-top: 1px solid var(--line);
+}
+.rv-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rv-pair {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1;
 }
 .rv-split {
   display: flex;
   gap: 2px;
-  height: 8px;
+  height: 6px;
 }
 .rv-split span {
   min-width: 0;

@@ -75,7 +75,7 @@ function fillEnd(details, end) {
   $("ep-note").hidden = !details.early;
   $("ep-review-body").replaceChildren(
     ...(review
-      ? [reviewPoints(review), reviewTeams(review)]
+      ? [reviewPoints(review), reviewTeams(review, details.early)]
       : [el("p", "ep-empty", "Pas de bilan pour ce mode : il en faut un avec deux équipes de 5.")]),
   );
 }

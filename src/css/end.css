@@ -115,6 +115,13 @@ body.board .ep-hero {
   flex-direction: column;
   gap: 10px;
 }
+/* Le bilan a de la place en hauteur, pas en largeur : des barres de l'or plus hautes, 3 chiffres par ligne. */
+.ep-review .rv-bars {
+  height: 110px;
+}
+.ep-review .rv-figures {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .ep-status,
 .ep-empty,
 .ep-note {

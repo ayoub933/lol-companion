@@ -97,7 +97,7 @@ function renderMatch(details, game) {
   matchStatus(details.early ? "Stats de l'écran de fin du client : score carry et bilan dès que l'historique a la partie." : "");
   const players = details.teams.flatMap((team) => team.players);
   const most = Math.max(1, ...players.map((p) => p.damage));
-  renderReview(details.review, game);
+  renderReview(details.review, game, details.early);
   $("match-teams").replaceChildren(
     ...details.teams.map((team, i) => matchTeam(team, i === 0, most, game.duration, details.early)),
   );
@@ -218,10 +218,10 @@ const reviewShort = (key, good) =>
 // Bilan d'une partie du client, pour toi ou le joueur cherché : points forts et à travailler, ses stats face aux
 // joueurs du même poste dans tes parties et à son adversaire direct, puis les deux équipes. Rien pour une partie
 // d'OP.GG.
-function renderReview(review, game) {
+function renderReview(review, game, early) {
   $("match-review").hidden = !review;
   if (!review) return $("match-review").replaceChildren();
-  $("match-review").replaceChildren(reviewPoints(review), reviewStats(review, game), reviewTeams(review));
+  $("match-review").replaceChildren(reviewPoints(review), reviewStats(review, game), reviewTeams(review, early));
 }
 
 function reviewPoints(review) {
@@ -293,39 +293,96 @@ function reviewStats(review, game) {
   return el("div", "rv-box", [el("div", "rv-head", viewing ? "SES STATS" : "TES STATS"), table]);
 }
 
-// Les deux équipes, chiffre par chiffre : la sienne à gauche (bleu), celle d'en face à droite (orange) ; pas de
-// vision hors de la Faille.
-function reviewTeams(review) {
+// « +4,6k », « −19,6k ».
+const signedKilo = (n) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${kilo(Math.abs(n))}`;
+
+// Chiffres des équipes, sous l'or : libellé, clé dans TeamTotals, nom au survol.
+const TEAM_FIGURES = [
+  ["KILLS", "kills", "Kills"],
+  ["DÉGÂTS", "damage", "Dégâts aux champions"],
+  ["VISION", "vision", "Score de vision"],
+  ["TOURS", "towers", "Tours détruites"],
+  ["DRAGONS", "dragons", "Dragons"],
+  ["NASHOR", "barons", "Barons Nashor"],
+  ["HÉRAUTS", "heralds", "Hérauts de la Faille"],
+  ["LARVES", "grubs", "Larves du Néant"],
+];
+
+// Les deux équipes (la sienne en bleu, celle d'en face en orange) : l'écart d'or en fin de partie, une barre par
+// minute avec la chronologie du client (pas à l'écran de fin, ni pour une partie dont le client ne la donne pas),
+// puis kills, dégâts, vision et objectifs. `early` : stats de l'écran de fin, sans objectifs.
+function reviewTeams(review, early) {
   const [us, them] = review.teams;
-  const rows = [
-    ["Kills", "kills", String],
-    ["Or", "gold", kilo],
-    ["Dégâts", "damage", kilo],
-    onRift(review) && ["Vision", "vision", String],
-    ["Tours", "towers", String],
-    ["Dragons", "dragons", String],
-    ["Nashor", "barons", String],
-    ["Hérauts", "heralds", String],
-    ["Larves", "grubs", String],
-  ].filter((row) => row && (us[row[1]] || them[row[1]]));
-  const split = (a, b) => {
-    const left = el("span", "us");
-    const right = el("span", "them");
-    left.style.flexGrow = String(a);
-    right.style.flexGrow = String(b);
-    return el("span", "rv-split", [left, right]);
-  };
-  return el("div", "rv-box", [
+  const gold = review.goldByMinute;
+  return el("div", "rv-box rv-teams", [
     el("div", "rv-head", [
       el("span", "", "LES ÉQUIPES"),
       el("span", "rv-sides", [el("span", "us", viewing ? "SON ÉQUIPE" : "TON ÉQUIPE"), el("span", "them", "EN FACE")]),
     ]),
-    el("div", "rv-teams", rows.map(([label, key, format]) =>
-      el("div", "rv-team-row", [
-        el("span", "rv-key", label),
-        el("span", "rv-us", format(us[key])),
-        split(us[key], them[key]),
-        el("span", "rv-them", format(them[key])),
-      ]))),
+    goldGap(us, them, gold),
+    gold && goldBars(gold),
+    early && el("p", "rv-even", "L'or minute par minute et les objectifs arrivent quand l'app a enregistré la partie."),
+    teamFigures(review),
   ]);
+}
+
+// Écart d'or en fin de partie, en grand (celui de la dernière barre quand il y en a) : en bleu si son équipe mène,
+// en orange sinon ; l'or de chacune au survol.
+function goldGap(us, them, gold) {
+  const [end, gap] = gold?.at(-1) ?? [0, us.gold - them.gold];
+  const row = el("div", "rv-gold", [
+    el("span", "rv-key", "ÉCART D'OR"),
+    el("span", `rv-gap ${gap > 0 ? "us" : gap < 0 ? "them" : ""}`, signedKilo(gap)),
+    el("span", "rv-when", end ? `à ${clock(end)}` : "en fin de partie"),
+  ]);
+  row.title = `Or gagné : ${kilo(us.gold)} contre ${kilo(them.gold)}`;
+  return row;
+}
+
+// Une barre par minute (la dernière jusqu'à la fin de la partie), large de sa durée : vers le haut en bleu quand son
+// équipe mène, vers le bas en orange sinon, d'autant plus grande que l'écart est grand (même échelle des deux côtés).
+// Au survol : la minute et l'écart.
+function goldBars(gold) {
+  const end = gold.at(-1)[0];
+  const top = Math.max(0, ...gold.map(([, gap]) => gap));
+  const span = top + Math.max(0, ...gold.map(([, gap]) => -gap)) || 1;
+  const bars = gold.map(([time, gap], i) => {
+    const bar = el("span", "rv-bar", gap ? [el("i", gap > 0 ? "us" : "them")] : null);
+    bar.style.flexGrow = String(time - (i ? gold[i - 1][0] : 0));
+    if (gap) bar.firstChild.style.height = `${(Math.abs(gap) / span) * 100}%`;
+    bar.title = `${i === gold.length - 1 ? `Fin (${clock(time)})` : `${Math.round(time / 60)} min`} : ${signedKilo(gap)}`;
+    return bar;
+  });
+  const chart = el("div", "rv-bars", bars);
+  chart.style.setProperty("--zero", `${(top / span) * 100}%`);
+  // Repères de temps : toutes les 5 minutes (10 au-delà de 25 minutes), pas trop près de la fin.
+  const step = end > 25 * 60 ? 10 : 5;
+  const ticks = [];
+  for (let minute = step; minute * 60 < end - 120; minute += step) {
+    const tick = el("span", "", `${minute} min`);
+    tick.style.left = `${((minute * 60) / end) * 100}%`;
+    ticks.push(tick);
+  }
+  return el("div", "rv-chart", [chart, el("div", "rv-ticks", ticks)]);
+}
+
+// Kills, dégâts, vision (sur la Faille) et objectifs pris : les deux chiffres en grand (« 99k » au-delà de 10 000,
+// le compte exact au survol), au-dessus d'une barre partagée ; pas ceux à 0 des deux côtés.
+function teamFigures(review) {
+  const [us, them] = review.teams;
+  const short = (n) => (n >= 10000 ? `${Math.round(n / 1000)}k` : String(n));
+  const figures = TEAM_FIGURES.filter(([, key]) => (key !== "vision" || onRift(review)) && (us[key] || them[key]));
+  return el("div", "rv-figures", figures.map(([label, key, name]) => {
+    const left = el("span", "us");
+    const right = el("span", "them");
+    left.style.flexGrow = String(us[key]);
+    right.style.flexGrow = String(them[key]);
+    const figure = el("div", "rv-figure", [
+      el("span", "rv-key", label),
+      el("span", "rv-pair", [el("span", "us", short(us[key])), el("span", "them", short(them[key]))]),
+      el("span", "rv-split", [left, right]),
+    ]);
+    figure.title = `${name} : ${whole(us[key])} contre ${whole(them[key])}`;
+    return figure;
+  }));
 }

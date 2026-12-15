@@ -455,12 +455,14 @@ place de ton salon :
 - au milieu, **les joueurs** : les deux équipes avec leur résultat et leurs totaux, et pour chacun son champion et
   son niveau, son nom et son rang, KDA, dégâts aux champions, CS, or et score carry ; un clic sur un nom ouvre son
   profil ;
-- à droite, le **bilan** : points forts, à travailler, et les deux équipes chiffre par chiffre.
+- à droite, le **bilan** : points forts, à travailler, et les deux équipes (l'écart d'or minute par minute en
+  barres, plus hautes ici que dans le détail d'une partie, puis leurs chiffres ; voir « Les équipes » plus bas).
 
 Elle lit d'abord les stats de l'écran de fin du client, là dès la fin, car l'historique du client n'a la partie que
-quelques minutes plus tard. Il y manque les objectifs (tours, dragons, nashors…) et le premier sang : le score carry
-et ces lignes arrivent quand l'app a enregistré la partie, et la page se complète alors d'elle-même (avec tes LP
-s'ils manquaient encore). Si l'écran de fin n'a pas pu être lu, la page s'ouvre à l'enregistrement.
+quelques minutes plus tard. Il y manque les objectifs (tours, dragons, nashors…), le premier sang et l'or minute par
+minute : le score carry, ces chiffres et les barres de l'or arrivent quand l'app a enregistré la partie, et la page
+se complète alors d'elle-même (avec tes LP s'ils manquaient encore). Si l'écran de fin n'a pas pu être lu, la page
+s'ouvre à l'enregistrement.
 
 Elle reste jusqu'au bouton rouge « SALON ✕ » (ou Échap), ou jusqu'à la sélection suivante ; une recherche passe
 devant, et la page revient quand tu en sors. La partie est aussi sur la carte du dernier match, déjà pendant son
@@ -541,9 +543,20 @@ Le bilan tient en trois blocs côte à côte :
   équipe et balises de contrôle, à côté de la moyenne de ton poste (colonne « MOYENNE ») et des stats de ton
   adversaire direct. Ta colonne est en vert-bleu à un écart-type ou plus au-dessus de la moyenne, en orange à
   un écart-type ou plus en dessous (moins de morts : vert-bleu).
-- **Les équipes** : kills, or, dégâts, vision, tours, dragons, nashors, hérauts et larves de chaque équipe, de
-  part et d'autre d'une barre partagée (bleu : ton équipe, orange : en face) ; une ligne à 0 des deux côtés
-  n'est pas montrée.
+- **Les équipes** (bleu : ton équipe, orange : en face) :
+  - l'**écart d'or** en fin de partie, en grand (en bleu si ton équipe mène, en orange sinon ; l'or de chaque
+    équipe au survol) ;
+  - une **barre par minute** : vers le haut en bleu quand ton équipe mène, vers le bas en orange quand c'est en
+    face, d'autant plus grande que l'écart est grand (même échelle des deux côtés), avec un repère toutes les 5
+    minutes (10 au-delà de 25 minutes) ; au survol, la minute et l'écart ;
+  - **kills, dégâts, vision, tours, dragons, nashors, hérauts et larves** de chaque équipe : les deux chiffres en
+    grand (« 99k » au-delà de 10 000, le compte exact au survol), au-dessus d'une barre partagée ; ceux à 0 des
+    deux côtés ne sont pas montrés.
+
+  L'or minute par minute vient de la chronologie de la partie dans le client : une demande de plus à l'ouverture
+  (environ 75 ko pour 30 minutes, dont l'app ne garde qu'une trentaine de chiffres). Sans elle (écran de fin du
+  client, avant l'enregistrement ; partie dont le client ne la donne pas), pas de barres : l'écart d'or est celui
+  des totaux. Le terminal le note (« [détail] partie … : écart d'or sur 27 minutes »).
 
 **Repères** : OP.GG ne donne pas de moyennes de CS, de vision ou de participation par poste ou par rang (seulement
 % de victoires, pick, bans et KDA) ; l'app les tire donc de tes parties. Chaque partie complète du client donne
