@@ -548,7 +548,8 @@ Le bilan tient en trois blocs côte à côte :
     équipe au survol) ;
   - une **barre par minute** : vers le haut en bleu quand ton équipe mène, vers le bas en orange quand c'est en
     face, d'autant plus grande que l'écart est grand (même échelle des deux côtés), avec un repère toutes les 5
-    minutes (10 au-delà de 25 minutes) ; au survol, la minute et l'écart ;
+    minutes (10 au-delà de 25 minutes) et une échelle légère à gauche : le zéro et un trait pâle tous les 1k, 2k,
+    5k, 10k… (3 au plus), avec sa valeur (« +5k », « −5k ») ; au survol, la minute et l'écart ;
   - **kills, dégâts, vision, tours, dragons, nashors, hérauts et larves** de chaque équipe : les deux chiffres en
     grand (« 99k » au-delà de 10 000, le compte exact au survol), au-dessus d'une barre partagée ; ceux à 0 des
     deux côtés ne sont pas montrés.

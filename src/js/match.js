@@ -345,7 +345,18 @@ function goldGap(us, them, gold) {
 function goldBars(gold) {
   const end = gold.at(-1)[0];
   const top = Math.max(0, ...gold.map(([, gap]) => gap));
-  const span = top + Math.max(0, ...gold.map(([, gap]) => -gap)) || 1;
+  const bottom = Math.max(0, ...gold.map(([, gap]) => -gap));
+  const span = top + bottom || 1;
+  // Échelle légère : le zéro, puis un trait pâle tous les 1k, 2k, 5k, 10k… (3 au plus), avec sa valeur à gauche.
+  const unit = [1000, 2000, 5000, 10000, 20000].find((u) => Math.floor(top / u) + Math.floor(bottom / u) <= 3) ?? 50000;
+  const values = [0];
+  for (let value = unit; value <= top; value += unit) values.push(value);
+  for (let value = -unit; value >= -bottom; value -= unit) values.push(value);
+  const scale = values.map((value) => {
+    const line = el("span", value ? "rv-grid" : "rv-grid zero", [el("b", "", value ? `${value > 0 ? "+" : "−"}${Math.abs(value) / 1000}k` : "0")]);
+    line.style.top = `${((top - value) / span) * 100}%`;
+    return line;
+  });
   const bars = gold.map(([time, gap], i) => {
     const bar = el("span", "rv-bar", gap ? [el("i", gap > 0 ? "us" : "them")] : null);
     bar.style.flexGrow = String(time - (i ? gold[i - 1][0] : 0));
@@ -353,7 +364,8 @@ function goldBars(gold) {
     bar.title = `${i === gold.length - 1 ? `Fin (${clock(time)})` : `${Math.round(time / 60)} min`} : ${signedKilo(gap)}`;
     return bar;
   });
-  const chart = el("div", "rv-bars", bars);
+  // Les traits d'abord : les barres passent devant.
+  const chart = el("div", "rv-bars", [...scale, ...bars]);
   chart.style.setProperty("--zero", `${(top / span) * 100}%`);
   // Repères de temps : toutes les 5 minutes (10 au-delà de 25 minutes), pas trop près de la fin.
   const step = end > 25 * 60 ? 10 : 5;
